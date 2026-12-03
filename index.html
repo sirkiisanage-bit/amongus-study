@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMONG SPACE - 영단어 사전 학습 플래시카드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        body {
+            background-color: #05070d;
+            color: #f8fafc;
+            background-image:
+                radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.6), rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 140px 90px, rgba(56,189,248,0.5), rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 260px 170px, rgba(255,255,255,0.5), rgba(0,0,0,0));
+            background-size: 320px 320px;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* 3D 카드 뒤집기 애니메이션 */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .flipped {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.8);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 md:p-6">
+
+    <!-- 상단 헤더 & 범위 선택 바 -->
+    <header class="w-full max-w-4xl mx-auto bg-slate-900/90 border-2 border-slate-700/80 rounded-2xl p-4 md:p-5 shadow-2xl backdrop-blur-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🚀</span>
+                    <h1 class="text-xl md:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-300 to-amber-300 font-orbitron">
+                        AMONG SPACE FLASHCARDS
+                    </h1>
+                </div>
+                <p class="text-xs md:text-sm text-slate-400 mt-1">우주선 미션에 출제되는 영단어와 예문을 미리 학습하고 암기 여부를 체크하세요.</p>
+            </div>
+
+            <div class="flex items-center gap-2 self-start md:self-auto">
+                <button id="open-custom-btn" class="bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/60 text-emerald-200 text-xs font-bold px-3 py-2 rounded-xl transition">
+                    ✏️ 단어장 직접 입력
+                </button>
+                <button id="toggle-list-btn" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 text-xs font-bold px-3 py-2 rounded-xl transition">
+                    📋 전체 단어 목록
+                </button>
+            </div>
+        </div>
+
+        <!-- 학습 범위 탭 & 필터 -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div id="level-tabs" class="flex flex-wrap gap-2">
+                <button data-level="BASIC" class="level-tab px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black border transition bg-slate-800 border-slate-600 text-slate-300">
+                    기초 알파벳 (26)
+                </button>
+                <button data-level="ELEMENTARY" class="level-tab px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black border transition bg-cyan-500 border-cyan-300 text-slate-950">
+                    초등 필수 (200)
+                </button>
+                <button data-level="MIDDLE" class="level-tab px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black border transition bg-slate-800 border-slate-600 text-slate-300">
+                    중등 핵심 (200)
+                </button>
+                <button data-level="CUSTOM" id="custom-tab-btn" class="hidden level-tab px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black border transition bg-slate-800 border-slate-600 text-slate-300">
+                    커스텀 단어장 (0)
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="filter-unmastered-btn" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-xl transition">
+                    🔥 미암기 단어만 보기
+                </button>
+                <button id="shuffle-btn" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-xl transition">
+                    🔀 순서 섞기
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 중앙 플래시카드 학습 영역 -->
+    <main class="w-full max-w-2xl mx-auto my-auto py-5 flex flex-col items-center gap-4">
+        <!-- 진행률 표시 바 -->
+        <div class="w-full bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3">
+            <div class="flex justify-between items-center text-xs font-bold mb-1.5">
+                <span class="text-slate-300">학습 카드: <span id="card-index-text" class="text-cyan-400 font-orbitron">1 / 200</span></span>
+                <span class="text-emerald-400">암기 완료: <span id="mastered-count-text" class="font-orbitron">0</span>개 (<span id="mastered-pct-text">0%</span>)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="mastered-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <!-- 3D 플립 카드 컨테이너 -->
+        <div id="flashcard-wrapper" class="w-full h-80 md:h-96 perspective-1000 cursor-pointer">
+            <div id="flashcard-inner" class="relative w-full h-full transform-style-3d">
+                
+                <!-- 카드 앞면 (영단어 & 발음 듣기) -->
+                <div class="absolute inset-0 backface-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border-2 border-cyan-500/60 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col justify-between items-center text-center">
+                    <div class="w-full flex justify-between items-center">
+                        <span id="card-badge-front" class="bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 text-xs font-black px-3 py-1 rounded-lg">
+                            초등 필수 영단어
+                        </span>
+                        <span id="card-status-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">
+                            미암기
+                        </span>
+                    </div>
+
+                    <div class="my-auto flex flex-col items-center gap-3">
+                        <div id="card-word" class="text-4xl md:text-6xl font-black tracking-wide text-white font-orbitron break-all">
+                            apple
+                        </div>
+                        <button id="speak-btn" type="button" class="mt-1 inline-flex items-center gap-1.5 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black text-xs md:text-sm px-4 py-2 rounded-full shadow-md transition active:scale-95">
+                            <span>🔊</span>
+                            <span>원어민 발음 듣기 (S)</span>
+                        </button>
+                    </div>
+
+                    <div class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <span>💡 카드를 클릭하거나 <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-600 rounded text-slate-200">Space</kbd> 를 눌러 뜻과 예문을 확인하세요</span>
+                    </div>
+                </div>
+
+                <!-- 카드 뒷면 (한국어 뜻 & 게임 속 영어 예문) -->
+                <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-900 border-2 border-amber-400/70 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col justify-between items-center text-center">
+                    <div class="w-full flex justify-between items-center">
+                        <span class="bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-black px-3 py-1 rounded-lg">
+                            한국어 뜻 & 실전 예문
+                        </span>
+                        <button id="speak-sentence-btn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 text-xs font-bold px-3 py-1 rounded-lg transition">
+                            🔊 예문 듣기
+                        </button>
+                    </div>
+
+                    <div class="my-auto space-y-4 w-full">
+                        <div id="card-meaning" class="text-2xl md:text-4xl font-black text-amber-300">
+                            사과
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-700/80 rounded-2xl p-4 space-y-1.5">
+                            <p id="card-sentence-en" class="text-sm md:text-lg font-bold text-white leading-relaxed">
+                                I eat a sweet red <span class="text-cyan-400 underline">apple</span> every morning.
+                            </p>
+                            <p id="card-sentence-ko" class="text-xs md:text-sm text-slate-400">
+                                나는 매일 아침 달콤한 빨간 사과를 먹는다.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="text-xs text-slate-400">
+                        카드를 다시 클릭하면 앞면(영단어)으로 돌아갑니다
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 하단 컨트롤 버튼 그룹 -->
+        <div class="w-full grid grid-cols-3 gap-3">
+            <button id="prev-btn" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-white font-black py-3 rounded-2xl text-sm md:text-base shadow-lg transition active:scale-95">
+                ◀ 이전 (←)
+            </button>
+            <button id="toggle-mastered-btn" class="bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-300 text-slate-950 font-black py-3 rounded-2xl text-sm md:text-base shadow-lg transition active:scale-95">
+                ✅ 암기 완료 체크
+            </button>
+            <button id="next-btn" class="bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-white font-black py-3 rounded-2xl text-sm md:text-base shadow-lg transition active:scale-95">
+                다음 (→) ▶
+            </button>
+        </div>
+    </main>
+
+    <!-- 하단 단축키 안내 -->
+    <footer class="w-full max-w-4xl mx-auto text-center text-[11px] text-slate-500">
+        단축키: <span class="text-slate-300 font-bold">Space / Enter</span> 카드 뒤집기 · <span class="text-slate-300 font-bold">← / →</span> 이전/다음 카드 · <span class="text-slate-300 font-bold">S</span> 발음 듣기 · <span class="text-slate-300 font-bold">M</span> 암기 완료 표시
+    </footer>
+
+    <!-- 전체 단어 목록 모달 -->
+    <div id="list-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+        <div class="bg-slate-900 border-2 border-cyan-500/60 rounded-2xl p-5 w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-3">
+                <h2 id="list-modal-title" class="text-lg font-black text-cyan-400">📋 현재 범위 전체 단어 목록</h2>
+                <div class="flex items-center gap-2">
+                    <button id="reset-progress-btn" class="bg-red-950 hover:bg-red-900 border border-red-500/50 text-red-200 text-xs font-bold px-3 py-1.5 rounded-lg">
+                        암기 기록 초기화
+                    </button>
+                    <button id="close-list-btn" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+                        닫기 (ESC)
+                    </button>
+                </div>
+            </div>
+            <input id="search-vocab-input" type="text" placeholder="영단어 또는 한국어 뜻 검색..." class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2 text-sm text-white mb-3 focus:outline-none">
+            <div id="vocab-grid-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- 교사 커스텀 단어장 입력 모달 -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+        <div class="bg-slate-900 border-2 border-emerald-500/70 rounded-2xl p-5 w-full max-w-xl shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2.5">
+                <div>
+                    <h3 class="text-lg font-black text-emerald-400">✏️ 학습용 커스텀 영단어장 입력</h3>
+                    <p class="text-xs text-slate-400">한 줄에 하나씩 <code class="text-cyan-300">영단어 - 뜻 - 예문(선택)</code> 형식으로 입력하세요.</p>
+                </div>
+                <button id="close-custom-btn" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">닫기</button>
+            </div>
+            <textarea id="custom-textarea" rows="8" placeholder="예시:
+galaxy - 은하계 - Our solar system is part of the Milky Way galaxy.
+astronaut - 우주비행사 - The astronaut floated outside the space station.
+cooperate - 협력하다 - Students must cooperate to rescue trapped friends."
+                class="w-full bg-slate-950 border border-slate-600 focus:border-emerald-400 rounded-xl p-3 text-xs md:text-sm text-white font-mono leading-relaxed focus:outline-none"></textarea>
+            <div class="flex justify-between items-center">
+                <span id="custom-parsed-info" class="text-xs font-bold text-cyan-300">인식된 단어: 0개</span>
+                <button id="apply-custom-btn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black px-5 py-2.5 rounded-xl">
+                    플래시카드에 적용하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. 게임 출제 범위와 동일한 영단어 데이터베이스 (기초 알파벳 26 + 초등 200 + 중등 200)
+         */
+        const VOCAB_DATABASE = [
+            // BASIC (기초 알파벳 A~Z 26자)
+            { word: 'A', meaning: '에이 (Apple · 사과)', level: 'BASIC', sentence: 'A is for Apple.', sentenceKo: 'A는 Apple(사과)의 첫 글자입니다. (대문자 A / 소문자 a)' },
+            { word: 'B', meaning: '비 (Ball · 공)', level: 'BASIC', sentence: 'B is for Ball.', sentenceKo: 'B는 Ball(공)의 첫 글자입니다. (대문자 B / 소문자 b)' },
+            { word: 'C', meaning: '씨 (Cat · 고양이)', level: 'BASIC', sentence: 'C is for Cat.', sentenceKo: 'C는 Cat(고양이)의 첫 글자입니다. (대문자 C / 소문자 c)' },
+            { word: 'D', meaning: '디 (Dog · 강아지)', level: 'BASIC', sentence: 'D is for Dog.', sentenceKo: 'D는 Dog(강아지)의 첫 글자입니다. (대문자 D / 소문자 d)' },
+            { word: 'E', meaning: '이 (Egg · 달걀)', level: 'BASIC', sentence: 'E is for Egg.', sentenceKo: 'E는 Egg(달걀)의 첫 글자입니다. (대문자 E / 소문자 e)' },
+            { word: 'F', meaning: '에프 (Fish · 물고기)', level: 'BASIC', sentence: 'F is for Fish.', sentenceKo: 'F는 Fish(물고기)의 첫 글자입니다. (대문자 F / 소문자 f)' },
+            { word: 'G', meaning: '지 (Grape · 포도)', level: 'BASIC', sentence: 'G is for Grape.', sentenceKo: 'G는 Grape(포도)의 첫 글자입니다. (대문자 G / 소문자 g)' },
+            { word: 'H', meaning: '에이치 (Hat · 모자)', level: 'BASIC', sentence: 'H is for Hat.', sentenceKo: 'H는 Hat(모자)의 첫 글자입니다. (대문자 H / 소문자 h)' },
+            { word: 'I', meaning: '아이 (Ice · 얼음)', level: 'BASIC', sentence: 'I is for Ice.', sentenceKo: 'I는 Ice(얼음)의 첫 글자입니다. (대문자 I / 소문자 i)' },
+            { word: 'J', meaning: '제이 (Juice · 주스)', level: 'BASIC', sentence: 'J is for Juice.', sentenceKo: 'J는 Juice(주스)의 첫 글자입니다. (대문자 J / 소문자 j)' },
+            { word: 'K', meaning: '케이 (King · 왕)', level: 'BASIC', sentence: 'K is for King.', sentenceKo: 'K는 King(왕)의 첫 글자입니다. (대문자 K / 소문자 k)' },
+            { word: 'L', meaning: '엘 (Lion · 사자)', level: 'BASIC', sentence: 'L is for Lion.', sentenceKo: 'L은 Lion(사자)의 첫 글자입니다. (대문자 L / 소문자 l)' },
+            { word: 'M', meaning: '엠 (Moon · 달)', level: 'BASIC', sentence: 'M is for Moon.', sentenceKo: 'M은 Moon(달)의 첫 글자입니다. (대문자 M / 소문자 m)' },
+            { word: 'N', meaning: '엔 (Nose · 코)', level: 'BASIC', sentence: 'N is for Nose.', sentenceKo: 'N은 Nose(코)의 첫 글자입니다. (대문자 N / 소문자 n)' },
+            { word: 'O', meaning: '오 (Orange · 오렌지)', level: 'BASIC', sentence: 'O is for Orange.', sentenceKo: 'O는 Orange(오렌지)의 첫 글자입니다. (대문자 O / 소문자 o)' },
+            { word: 'P', meaning: '피 (Pig · 돼지)', level: 'BASIC', sentence: 'P is for Pig.', sentenceKo: 'P는 Pig(돼지)의 첫 글자입니다. (대문자 P / 소문자 p)' },
+            { word: 'Q', meaning: '큐 (Queen · 여왕)', level: 'BASIC', sentence: 'Q is for Queen.', sentenceKo: 'Q는 Queen(여왕)의 첫 글자입니다. (대문자 Q / 소문자 q)' },
+            { word: 'R', meaning: '알 (Rabbit · 토끼)', level: 'BASIC', sentence: 'R is for Rabbit.', sentenceKo: 'R은 Rabbit(토끼)의 첫 글자입니다. (대문자 R / 소문자 r)' },
+            { word: 'S', meaning: '에스 (Sun · 태양)', level: 'BASIC', sentence: 'S is for Sun.', sentenceKo: 'S는 Sun(태양)의 첫 글자입니다. (대문자 S / 소문자 s)' },
+            { word: 'T', meaning: '티 (Tiger · 호랑이)', level: 'BASIC', sentence: 'T is for Tiger.', sentenceKo: 'T는 Tiger(호랑이)의 첫 글자입니다. (대문자 T / 소문자 t)' },
+            { word: 'U', meaning: '유 (Umbrella · 우산)', level: 'BASIC', sentence: 'U is for Umbrella.', sentenceKo: 'U는 Umbrella(우산)의 첫 글자입니다. (대문자 U / 소문자 u)' },
+            { word: 'V', meaning: '브이 (Violin · 바이올린)', level: 'BASIC', sentence: 'V is for Violin.', sentenceKo: 'V는 Violin(바이올린)의 첫 글자입니다. (대문자 V / 소문자 v)' },
+            { word: 'W', meaning: '더블유 (Water · 물)', level: 'BASIC', sentence: 'W is for Water.', sentenceKo: 'W는 Water(물)의 첫 글자입니다. (대문자 W / 소문자 w)' },
+            { word: 'X', meaning: '엑스 (X-ray · 엑스레이)', level: 'BASIC', sentence: 'X is for X-ray.', sentenceKo: 'X는 X-ray(엑스레이)의 첫 글자입니다. (대문자 X / 소문자 x)' },
+            { word: 'Y', meaning: '와이 (Yellow · 노란색)', level: 'BASIC', sentence: 'Y is for Yellow.', sentenceKo: 'Y는 Yellow(노란색)의 첫 글자입니다. (대문자 Y / 소문자 y)' },
+            { word: 'Z', meaning: '지/제트 (Zebra · 얼룩말)', level: 'BASIC', sentence: 'Z is for Zebra.', sentenceKo: 'Z는 Zebra(얼룩말)의 첫 글자입니다. (대문자 Z / 소문자 z)' },
+
+            // ELEMENTARY (초등 필수 200단어)
+            { word: 'apple', meaning: '사과', level: 'ELEMENTARY', sentence: 'I eat a sweet red apple every morning.', sentenceKo: '나는 매일 아침 달콤한 빨간 사과를 먹는다.' },
+            { word: 'banana', meaning: '바나나', level: 'ELEMENTARY', sentence: 'Monkeys like to eat a yellow banana.', sentenceKo: '원숭이들은 노란 바나나 먹는 것을 좋아한다.' },
+            { word: 'school', meaning: '학교', level: 'ELEMENTARY', sentence: 'We study English and math at school.', sentenceKo: '우리는 학교에서 영어와 수학을 공부한다.' },
+            { word: 'friend', meaning: '친구', level: 'ELEMENTARY', sentence: 'Minjun is my best friend in my class.', sentenceKo: '민준이는 우리 반에서 나의 가장 친한 친구이다.' },
+            { word: 'teacher', meaning: '선생님', level: 'ELEMENTARY', sentence: 'Our teacher helps us learn new English words.', sentenceKo: '우리 선생님은 우리가 새 영단어를 배우도록 도와주신다.' },
+            { word: 'student', meaning: '학생', level: 'ELEMENTARY', sentence: 'Every student in the classroom is excited.', sentenceKo: '교실에 있는 모든 학생이 신나 있다.' },
+            { word: 'family', meaning: '가족', level: 'ELEMENTARY', sentence: 'I love spending weekends with my family.', sentenceKo: '나는 가족과 함께 주말을 보내는 것을 좋아한다.' },
+            { word: 'mother', meaning: '어머니', level: 'ELEMENTARY', sentence: 'My mother cooks delicious dinner for us.', sentenceKo: '나의 어머니는 우리를 위해 맛있는 저녁을 요리하신다.' },
+            { word: 'father', meaning: '아버지', level: 'ELEMENTARY', sentence: 'My father reads books to me before bed.', sentenceKo: '나의 아버지는 잠자기 전에 나에게 책을 읽어 주신다.' },
+            { word: 'sister', meaning: '여자 형제(언니/누나/여동생)', level: 'ELEMENTARY', sentence: 'My little sister likes drawing cute animals.', sentenceKo: '나의 여동생은 귀여운 동물 그리기를 좋아한다.' },
+            { word: 'brother', meaning: '남자 형제(형/오빠/남동생)', level: 'ELEMENTARY', sentence: 'My older brother plays soccer very well.', sentenceKo: '나의 형(오빠)은 축구를 매우 잘한다.' },
+            { word: 'water', meaning: '물', level: 'ELEMENTARY', sentence: 'Please drink a glass of cool water.', sentenceKo: '시원한 물 한 잔을 마셔 주세요.' },
+            { word: 'milk', meaning: '우유', level: 'ELEMENTARY', sentence: 'I drink warm milk with bread for breakfast.', sentenceKo: '나는 아침 식사로 빵과 함께 따뜻한 우유를 마신다.' },
+            { word: 'bread', meaning: '빵', level: 'ELEMENTARY', sentence: 'The fresh bread from the bakery smells good.', sentenceKo: '빵집에서 나온 갓 구운 빵은 냄새가 좋다.' },
+            { word: 'book', meaning: '책', level: 'ELEMENTARY', sentence: 'Open your English book to page ten.', sentenceKo: '영어 책 10쪽을 펴세요.' },
+            { word: 'pencil', meaning: '연필', level: 'ELEMENTARY', sentence: 'I write my name with a sharp pencil.', sentenceKo: '나는 뾰족한 연필로 내 이름을 쓴다.' },
+            { word: 'desk', meaning: '책상', level: 'ELEMENTARY', sentence: 'Put your notebook on the desk.', sentenceKo: '공책을 책상 위에 올려놓으세요.' },
+            { word: 'chair', meaning: '의자', level: 'ELEMENTARY', sentence: 'Please sit down on your chair.', sentenceKo: '의자에 앉아 주세요.' },
+            { word: 'clock', meaning: '시계', level: 'ELEMENTARY', sentence: 'Look at the clock on the classroom wall.', sentenceKo: '교실 벽에 걸린 시계를 보세요.' },
+            { word: 'door', meaning: '문', level: 'ELEMENTARY', sentence: 'Please close the door when you go out.', sentenceKo: '밖으로 나갈 때 문을 닫아 주세요.' },
+            { word: 'window', meaning: '창문', level: 'ELEMENTARY', sentence: 'Open the window to let fresh air in.', sentenceKo: '신선한 공기가 들어오도록 창문을 여세요.' },
+            { word: 'happy', meaning: '행복한', level: 'ELEMENTARY', sentence: 'We feel very happy when we win the game.', sentenceKo: '우리가 게임에서 이길 때 매우 행복함을 느낀다.' },
+            { word: 'sad', meaning: '슬픈', level: 'ELEMENTARY', sentence: 'Do not be sad when you make a mistake.', sentenceKo: '실수를 했을 때 슬퍼하지 마세요.' },
+            { word: 'hungry', meaning: '배고픈', level: 'ELEMENTARY', sentence: 'I am so hungry after running in the gym.', sentenceKo: '체육관에서 달린 후에 나는 너무 배가 고프다.' },
+            { word: 'tired', meaning: '피곤한', level: 'ELEMENTARY', sentence: 'Go to sleep early if you feel tired.', sentenceKo: '피곤하다면 일찍 잠자리에 드세요.' },
+            { word: 'fast', meaning: '빠른', level: 'ELEMENTARY', sentence: 'A cheetah can run very fast on land.', sentenceKo: '치타는 육지에서 매우 빠르게 달릴 수 있다.' },
+            { word: 'slow', meaning: '느린', level: 'ELEMENTARY', sentence: 'A turtle is slow but keeps moving forward.', sentenceKo: '거북이는 느리지만 계속 앞으로 나아간다.' },
+            { word: 'big', meaning: '큰', level: 'ELEMENTARY', sentence: 'An elephant is a very big animal.', sentenceKo: '코끼리는 매우 큰 동물이다.' },
+            { word: 'small', meaning: '작은', level: 'ELEMENTARY', sentence: 'A tiny ant is very small and strong.', sentenceKo: '작은 개미는 매우 작지만 힘이 세다.' },
+            { word: 'red', meaning: '빨간색', level: 'ELEMENTARY', sentence: 'Strawberries and fire trucks are red.', sentenceKo: '딸기와 소방차는 빨간색이다.' },
+            { word: 'blue', meaning: '파란색', level: 'ELEMENTARY', sentence: 'The clear sky and deep ocean look blue.', sentenceKo: '맑은 하늘과 깊은 바다는 파란색으로 보인다.' },
+            { word: 'yellow', meaning: '노란색', level: 'ELEMENTARY', sentence: 'Bright sunflowers have yellow petals.', sentenceKo: '밝은 해바라기는 노란색 꽃잎을 가지고 있다.' },
+            { word: 'green', meaning: '초록색', level: 'ELEMENTARY', sentence: 'Trees and grass turn green in spring.', sentenceKo: '봄에는 나무와 풀이 초록색으로 변한다.' },
+            { word: 'spring', meaning: '봄', level: 'ELEMENTARY', sentence: 'Warm weather and pretty flowers come in spring.', sentenceKo: '봄에는 따뜻한 날씨와 예쁜 꽃들이 찾아온다.' },
+            { word: 'summer', meaning: '여름', level: 'ELEMENTARY', sentence: 'We go swimming at the beach in summer.', sentenceKo: '우리는 여름에 해변으로 수영하러 간다.' },
+            { word: 'autumn', meaning: '가을', level: 'ELEMENTARY', sentence: 'Leaves turn red and orange in autumn.', sentenceKo: '가을에는 나뭇잎이 빨간색과 주황색으로 변한다.' },
+            { word: 'winter', meaning: '겨울', level: 'ELEMENTARY', sentence: 'We can make a snowman in cold winter.', sentenceKo: '추운 겨울에는 눈사람을 만들 수 있다.' },
+            { word: 'sunny', meaning: '화창한, 맑은', level: 'ELEMENTARY', sentence: 'It is a bright and sunny day for a picnic.', sentenceKo: '소풍 가기에 밝고 화창한 날이다.' },
+            { word: 'rainy', meaning: '비가 오는', level: 'ELEMENTARY', sentence: 'Take your umbrella on a rainy day.', sentenceKo: '비가 오는 날에는 우산을 챙기세요.' },
+            { word: 'star', meaning: '별', level: 'ELEMENTARY', sentence: 'A bright star twinkles in the night sky.', sentenceKo: '밝은 별 하나가 밤하늘에서 반짝인다.' },
+            { word: 'moon', meaning: '달', level: 'ELEMENTARY', sentence: 'The full moon shines brightly at night.', sentenceKo: '보름달이 밤에 밝게 빛난다.' },
+            { word: 'sun', meaning: '태양, 해', level: 'ELEMENTARY', sentence: 'The sun rises in the east every morning.', sentenceKo: '태양은 매일 아침 동쪽에서 뜬다.' },
+            { word: 'sky', meaning: '하늘', level: 'ELEMENTARY', sentence: 'White clouds float in the blue sky.', sentenceKo: '하얀 구름들이 파란 하늘에 떠 있다.' },
+            { word: 'cloud', meaning: '구름', level: 'ELEMENTARY', sentence: 'A dark cloud means it might rain soon.', sentenceKo: '어두운 구름은 곧 비가 올 수 있음을 뜻한다.' },
+            { word: 'wind', meaning: '바람', level: 'ELEMENTARY', sentence: 'A cool wind blows through the open window.', sentenceKo: '시원한 바람이 열린 창문을 통해 불어온다.' },
+            { word: 'snow', meaning: '눈', level: 'ELEMENTARY', sentence: 'White snow covers the mountain in winter.', sentenceKo: '겨울에는 하얀 눈이 산을 덮는다.' },
+            { word: 'tree', meaning: '나무', level: 'ELEMENTARY', sentence: 'Birds build nests in the tall tree.', sentenceKo: '새들은 키 큰 나무에 둥지를 짓는다.' },
+            { word: 'flower', meaning: '꽃', level: 'ELEMENTARY', sentence: 'A red flower blooms in the garden.', sentenceKo: '빨간 꽃 한 송이가 정원에 피어난다.' },
+            { word: 'grass', meaning: '풀, 잔디', level: 'ELEMENTARY', sentence: 'Please do not walk on the green grass.', sentenceKo: '초록 잔디 위를 걷지 마세요.' },
+            { word: 'mountain', meaning: '산', level: 'ELEMENTARY', sentence: 'We climbed up the high mountain together.', sentenceKo: '우리는 함께 높은 산을 올라갔다.' },
+            { word: 'river', meaning: '강', level: 'ELEMENTARY', sentence: 'Many fish swim in the clean river.', sentenceKo: '많은 물고기가 깨끗한 강에서 헤엄친다.' },
+            { word: 'sea', meaning: '바다', level: 'ELEMENTARY', sentence: 'The blue sea looks very wide and deep.', sentenceKo: '파란 바다는 매우 넓고 깊어 보인다.' },
+            { word: 'beach', meaning: '해변', level: 'ELEMENTARY', sentence: 'Children build sandcastles on the beach.', sentenceKo: '아이들이 해변에서 모래성을 쌓는다.' },
+            { word: 'island', meaning: '섬', level: 'ELEMENTARY', sentence: 'Jeju is a beautiful island in Korea.', sentenceKo: '제주는 한국의 아름다운 섬이다.' },
+            { word: 'park', meaning: '공원', level: 'ELEMENTARY', sentence: 'People walk their dogs in the park.', sentenceKo: '사람들이 공원에서 반려견을 산책시킨다.' },
+            { word: 'house', meaning: '집', level: 'ELEMENTARY', sentence: 'My grandparents live in a quiet house.', sentenceKo: '나의 조부모님은 조용한 집에 사신다.' },
+            { word: 'room', meaning: '방', level: 'ELEMENTARY', sentence: 'Keep your room clean and tidy.', sentenceKo: '네 방을 깨끗하고 정돈된 상태로 유지해라.' },
+            { word: 'kitchen', meaning: '부엌', level: 'ELEMENTARY', sentence: 'Dad is washing dishes in the kitchen.', sentenceKo: '아빠가 부엌에서 설거지를 하고 계신다.' },
+            { word: 'bed', meaning: '침대', level: 'ELEMENTARY', sentence: 'I go to bed at ten o’clock every night.', sentenceKo: '나는 매일 밤 10시에 잠자리에 든다.' },
+            { word: 'table', meaning: '탁자, 식탁', level: 'ELEMENTARY', sentence: 'Dinner is ready on the dining table.', sentenceKo: '식탁 위에 저녁 식사가 준비되어 있다.' },
+            { word: 'cup', meaning: '컵', level: 'ELEMENTARY', sentence: 'Please pass me a cup of warm tea.', sentenceKo: '따뜻한 차 한 컵을 건네주세요.' },
+            { word: 'spoon', meaning: '숟가락', level: 'ELEMENTARY', sentence: 'We eat soup with a spoon.', sentenceKo: '우리는 숟가락으로 수프를 먹는다.' },
+            { word: 'fork', meaning: '포크', level: 'ELEMENTARY', sentence: 'Use a fork to eat the fruit salad.', sentenceKo: '과일 샐러드를 먹을 때 포크를 사용하세요.' },
+            { word: 'knife', meaning: '칼', level: 'ELEMENTARY', sentence: 'Be careful when you use a sharp knife.', sentenceKo: '날카로운 칼을 사용할 때는 조심하세요.' },
+            { word: 'plate', meaning: '접시', level: 'ELEMENTARY', sentence: 'Put the cookies on the white plate.', sentenceKo: '하얀 접시 위에 쿠키를 올려놓으세요.' },
+            { word: 'rice', meaning: '쌀, 밥', level: 'ELEMENTARY', sentence: 'Koreans eat steamed rice with side dishes.', sentenceKo: '한국인들은 반찬과 함께 찐 밥을 먹는다.' },
+            { word: 'soup', meaning: '수프, 국', level: 'ELEMENTARY', sentence: 'Hot chicken soup tastes great in winter.', sentenceKo: '뜨거운 닭고기 수프는 겨울에 맛이 훌륭하다.' },
+            { word: 'meat', meaning: '고기', level: 'ELEMENTARY', sentence: 'Lions eat meat to stay strong.', sentenceKo: '사자들은 힘을 유지하기 위해 고기를 먹는다.' },
+            { word: 'fish', meaning: '물고기, 생선', level: 'ELEMENTARY', sentence: 'A colorful fish swims in the tank.', sentenceKo: '알록달록한 물고기 한 마리가 어항에서 헤엄친다.' },
+            { word: 'egg', meaning: '달걀', level: 'ELEMENTARY', sentence: 'I had a fried egg for breakfast.', sentenceKo: '나는 아침 식사로 달걀프라이를 먹었다.' },
+            { word: 'cheese', meaning: '치즈', level: 'ELEMENTARY', sentence: 'Mice love to eat yellow cheese.', sentenceKo: '생쥐들은 노란 치즈 먹는 것을 좋아한다.' },
+            { word: 'cake', meaning: '케이크', level: 'ELEMENTARY', sentence: 'We lit candles on the birthday cake.', sentenceKo: '우리는 생일 케이크에 촛불을 켰다.' },
+            { word: 'cookie', meaning: '쿠키', level: 'ELEMENTARY', sentence: 'Would you like a chocolate chip cookie?', sentenceKo: '초콜릿 칩 쿠키 하나 드실래요?' },
+            { word: 'ice cream', meaning: '아이스크림', level: 'ELEMENTARY', sentence: 'Vanilla ice cream is sweet and cold.', sentenceKo: '바닐라 아이스크림은 달콤하고 차갑다.' },
+            { word: 'juice', meaning: '주스', level: 'ELEMENTARY', sentence: 'Fresh orange juice has lots of vitamins.', sentenceKo: '신선한 오렌지 주스에는 비타민이 많다.' },
+            { word: 'tea', meaning: '차', level: 'ELEMENTARY', sentence: 'Grandma drinks green tea every afternoon.', sentenceKo: '할머니는 매일 오후 녹차를 드신다.' },
+            { word: 'orange', meaning: '오렌지', level: 'ELEMENTARY', sentence: 'Peel the orange before you eat it.', sentenceKo: '먹기 전에 오렌지 껍질을 벗기세요.' },
+            { word: 'grape', meaning: '포도', level: 'ELEMENTARY', sentence: 'A bunch of purple grape looks delicious.', sentenceKo: '보라색 포도 한 송이가 맛있어 보인다.' },
+            { word: 'strawberry', meaning: '딸기', level: 'ELEMENTARY', sentence: 'Red strawberry jam goes well with toast.', sentenceKo: '빨간 딸기잼은 토스트와 잘 어울린다.' },
+            { word: 'watermelon', meaning: '수박', level: 'ELEMENTARY', sentence: 'We eat juicy watermelon on hot summer days.', sentenceKo: '우리는 더운 여름날 과즙이 풍부한 수박을 먹는다.' },
+            { word: 'peach', meaning: '복숭아', level: 'ELEMENTARY', sentence: 'The pink peach smells very sweet.', sentenceKo: '분홍빛 복숭아는 매우 달콤한 냄새가 난다.' },
+            { word: 'pear', meaning: '배', level: 'ELEMENTARY', sentence: 'A crunchy pear is full of sweet juice.', sentenceKo: '아삭한 배는 달콤한 즙이 가득하다.' },
+            { word: 'tomato', meaning: '토마토', level: 'ELEMENTARY', sentence: 'Put sliced tomato inside your sandwich.', sentenceKo: '샌드위치 안에 얇게 썬 토마토를 넣으세요.' },
+            { word: 'potato', meaning: '감자', level: 'ELEMENTARY', sentence: 'French fries are made from potato.', sentenceKo: '감자튀김은 감자로 만들어진다.' },
+            { word: 'carrot', meaning: '당근', level: 'ELEMENTARY', sentence: 'Rabbits enjoy munching on a fresh carrot.', sentenceKo: '토끼들은 신선한 당근을 아작아작 씹어 먹기를 즐긴다.' },
+            { word: 'onion', meaning: '양파', level: 'ELEMENTARY', sentence: 'Cutting an onion can make your eyes water.', sentenceKo: '양파를 자르면 눈물이 날 수 있다.' },
+            { word: 'dog', meaning: '개, 강아지', level: 'ELEMENTARY', sentence: 'The friendly dog wags its tail happily.', sentenceKo: '다정한 강아지가 기쁘게 꼬리를 흔든다.' },
+            { word: 'cat', meaning: '고양이', level: 'ELEMENTARY', sentence: 'A soft cat is sleeping on the sofa.', sentenceKo: '부드러운 고양이 한 마리가 소파 위에서 자고 있다.' },
+            { word: 'bird', meaning: '새', level: 'ELEMENTARY', sentence: 'A small bird sings in the morning.', sentenceKo: '작은 새 한 마리가 아침에 노래한다.' },
+            { word: 'rabbit', meaning: '토끼', level: 'ELEMENTARY', sentence: 'A white rabbit has two long ears.', sentenceKo: '하얀 토끼는 긴 귀 두 개를 가지고 있다.' },
+            { word: 'tiger', meaning: '호랑이', level: 'ELEMENTARY', sentence: 'The tiger has orange fur with black stripes.', sentenceKo: '호랑이는 검은 줄무늬가 있는 주황색 털을 가졌다.' },
+            { word: 'lion', meaning: '사자', level: 'ELEMENTARY', sentence: 'The lion is called the king of animals.', sentenceKo: '사자는 동물의 왕이라고 불린다.' },
+            { word: 'bear', meaning: '곰', level: 'ELEMENTARY', sentence: 'A big brown bear sleeps during winter.', sentenceKo: '커다란 갈색 곰은 겨울 동안 잠을 잔다.' },
+            { word: 'elephant', meaning: '코끼리', level: 'ELEMENTARY', sentence: 'An elephant uses its long trunk to drink water.', sentenceKo: '코끼리는 물을 마시기 위해 긴 코를 사용한다.' },
+            { word: 'monkey', meaning: '원숭이', level: 'ELEMENTARY', sentence: 'A playful monkey swings from tree to tree.', sentenceKo: '장난기 많은 원숭이가 나무에서 나무로 건너뛴다.' },
+            { word: 'horse', meaning: '말', level: 'ELEMENTARY', sentence: 'A brown horse runs swiftly across the field.', sentenceKo: '갈색 말 한 마리가 들판을 가로질러 빠르게 달린다.' },
+            { word: 'cow', meaning: '소, 젖소', level: 'ELEMENTARY', sentence: 'A dairy cow gives us fresh milk.', sentenceKo: '젖소는 우리에게 신선한 우유를 준다.' },
+            { word: 'pig', meaning: '돼지', level: 'ELEMENTARY', sentence: 'A pink pig rests on the farm.', sentenceKo: '분홍색 돼지 한 마리가 농장에서 쉬고 있다.' },
+            { word: 'sheep', meaning: '양', level: 'ELEMENTARY', sentence: 'We get warm wool from a fluffy sheep.', sentenceKo: '우리는 복슬복슬한 양에게서 따뜻한 양모를 얻는다.' },
+            { word: 'chicken', meaning: '닭, 닭고기', level: 'ELEMENTARY', sentence: 'The chicken laid three white eggs today.', sentenceKo: '오늘 닭이 하얀 달걀 세 개를 낳았다.' },
+            { word: 'duck', meaning: '오리', level: 'ELEMENTARY', sentence: 'A yellow duck swims across the pond.', sentenceKo: '노란 오리 한 마리가 연못을 가로질러 헤엄친다.' },
+            { word: 'frog', meaning: '개구리', level: 'ELEMENTARY', sentence: 'A green frog jumps onto a lily pad.', sentenceKo: '초록색 개구리가 연잎 위로 뛰어오른다.' },
+            { word: 'snake', meaning: '뱀', level: 'ELEMENTARY', sentence: 'A long snake moves quietly through the grass.', sentenceKo: '긴 뱀 한 마리가 풀숲을 조용히 지나간다.' },
+            { word: 'whale', meaning: '고래', level: 'ELEMENTARY', sentence: 'The blue whale is the largest sea animal.', sentenceKo: '흰긴수염고래는 가장 큰 바다 동물이다.' },
+            { word: 'dolphin', meaning: '돌고래', level: 'ELEMENTARY', sentence: 'A smart dolphin leaps out of the ocean.', sentenceKo: '똑똑한 돌고래가 바다 위로 뛰어오른다.' },
+            { word: 'shark', meaning: '상어', level: 'ELEMENTARY', sentence: 'A shark has many sharp teeth.', sentenceKo: '상어는 날카로운 이빨을 많이 가지고 있다.' },
+            { word: 'ant', meaning: '개미', level: 'ELEMENTARY', sentence: 'A tiny ant carries food back to its nest.', sentenceKo: '작은 개미가 먹이를 둥지로 나른다.' },
+            { word: 'bee', meaning: '벌', level: 'ELEMENTARY', sentence: 'A busy bee collects nectar from flowers.', sentenceKo: '부지런한 벌이 꽃에서 꿀을 모은다.' },
+            { word: 'butterfly', meaning: '나비', level: 'ELEMENTARY', sentence: 'A pretty butterfly lands on the yellow flower.', sentenceKo: '예쁜 나비 한 마리가 노란 꽃 위에 앉는다.' },
+            { word: 'head', meaning: '머리', level: 'ELEMENTARY', sentence: 'Wear a helmet to protect your head.', sentenceKo: '머리를 보호하기 위해 헬멧을 쓰세요.' },
+            { word: 'hair', meaning: '머리카락', level: 'ELEMENTARY', sentence: 'She brushes her long hair every morning.', sentenceKo: '그녀는 매일 아침 긴 머리카락을 빗는다.' },
+            { word: 'face', meaning: '얼굴', level: 'ELEMENTARY', sentence: 'Wash your face with clean water.', sentenceKo: '깨끗한 물로 얼굴을 씻으세요.' },
+            { word: 'eye', meaning: '눈', level: 'ELEMENTARY', sentence: 'Close one eye to look through the scope.', sentenceKo: '망원경을 들여다보려면 한쪽 눈을 감으세요.' },
+            { word: 'ear', meaning: '귀', level: 'ELEMENTARY', sentence: 'Listen carefully with both ear.', sentenceKo: '양쪽 귀로 주의 깊게 들으세요.' },
+            { word: 'nose', meaning: '코', level: 'ELEMENTARY', sentence: 'We smell sweet flowers with our nose.', sentenceKo: '우리는 코로 달콤한 꽃향기를 맡는다.' },
+            { word: 'mouth', meaning: '입', level: 'ELEMENTARY', sentence: 'Open your mouth wide at the dentist.', sentenceKo: '치과에서는 입을 크게 벌리세요.' },
+            { word: 'tooth', meaning: '이, 치아', level: 'ELEMENTARY', sentence: 'Brush every tooth after eating meals.', sentenceKo: '식사를 마친 후에는 모든 치아를 닦으세요.' },
+            { word: 'hand', meaning: '손', level: 'ELEMENTARY', sentence: 'Raise your hand if you know the answer.', sentenceKo: '정답을 알면 손을 들어 주세요.' },
+            { word: 'finger', meaning: '손가락', level: 'ELEMENTARY', sentence: 'We have five finger on each hand.', sentenceKo: '우리는 각 손에 다섯 개의 손가락이 있다.' },
+            { word: 'arm', meaning: '팔', level: 'ELEMENTARY', sentence: 'He hurt his right arm while playing.', sentenceKo: '그는 놀다가 오른쪽 팔을 다쳤다.' },
+            { word: 'leg', meaning: '다리', level: 'ELEMENTARY', sentence: 'Strong leg help runners win the race.', sentenceKo: '튼튼한 다리는 달리기 선수가 경주에서 이기도록 돕는다.' },
+            { word: 'foot', meaning: '발', level: 'ELEMENTARY', sentence: 'Put a warm sock on each foot.', sentenceKo: '양발에 따뜻한 양말을 신으세요.' },
+            { word: 'heart', meaning: '심장, 마음', level: 'ELEMENTARY', sentence: 'My heart beats fast when I run.', sentenceKo: '내가 달릴 때 심장이 빠르게 뛴다.' },
+            { word: 'shirt', meaning: '셔츠', level: 'ELEMENTARY', sentence: 'He wears a clean white shirt to school.', sentenceKo: '그는 학교에 깨끗한 흰색 셔츠를 입고 간다.' },
+            { word: 'pants', meaning: '바지', level: 'ELEMENTARY', sentence: 'These blue pants are very comfortable.', sentenceKo: '이 파란 바지는 매우 편안하다.' },
+            { word: 'skirt', meaning: '치마', level: 'ELEMENTARY', sentence: 'She bought a pretty yellow skirt yesterday.', sentenceKo: '그녀는 어제 예쁜 노란 치마를 샀다.' },
+            { word: 'dress', meaning: '드레스, 원피스', level: 'ELEMENTARY', sentence: 'She wore a blue dress to the party.', sentenceKo: '그녀는 파티에 파란 드레스를 입었다.' },
+            { word: 'coat', meaning: '코트, 외투', level: 'ELEMENTARY', sentence: 'Put on your heavy coat because it is cold.', sentenceKo: '추우니까 두꺼운 코트를 입으세요.' },
+            { word: 'hat', meaning: '모자', level: 'ELEMENTARY', sentence: 'Wear a hat to block the bright sun.', sentenceKo: '밝은 햇빛을 가리기 위해 모자를 쓰세요.' },
+            { word: 'shoes', meaning: '신발', level: 'ELEMENTARY', sentence: 'Tie your shoes before running outside.', sentenceKo: '밖에서 달리기 전에 신발 끈을 묶으세요.' },
+            { word: 'socks', meaning: '양말', level: 'ELEMENTARY', sentence: 'I need a clean pair of white socks.', sentenceKo: '나는 깨끗한 흰 양말 한 켤레가 필요하다.' },
+            { word: 'gloves', meaning: '장갑', level: 'ELEMENTARY', sentence: 'Wear warm gloves when making a snowman.', sentenceKo: '눈사람을 만들 때는 따뜻한 장갑을 끼세요.' },
+            { word: 'bag', meaning: '가방', level: 'ELEMENTARY', sentence: 'Pack your books inside your school bag.', sentenceKo: '학교 가방 안에 책들을 챙겨 넣으세요.' },
+            { word: 'watch', meaning: '손목시계, 보다', level: 'ELEMENTARY', sentence: 'Look at your watch to check the time.', sentenceKo: '시간을 확인하려면 손목시계를 보세요.' },
+            { word: 'glasses', meaning: '안경', level: 'ELEMENTARY', sentence: 'He wears glasses when reading small letters.', sentenceKo: '그는 작은 글씨를 읽을 때 안경을 쓴다.' },
+            { word: 'umbrella', meaning: '우산', level: 'ELEMENTARY', sentence: 'Bring a folding umbrella in case it rains.', sentenceKo: '비가 올 경우를 대비해 접이식 우산을 가져오세요.' },
+            { word: 'car', meaning: '자동차', level: 'ELEMENTARY', sentence: 'Dad drives a silver car to work.', sentenceKo: '아빠는 직장에 은색 자동차를 운전해서 가신다.' },
+            { word: 'bus', meaning: '버스', level: 'ELEMENTARY', sentence: 'Many students ride the school bus together.', sentenceKo: '많은 학생들이 함께 스쿨버스를 탄다.' },
+            { word: 'train', meaning: '기차', level: 'ELEMENTARY', sentence: 'The fast train arrives at the station on time.', sentenceKo: '빠른 기차가 정시에 역에 도착한다.' },
+            { word: 'airplane', meaning: '비행기', level: 'ELEMENTARY', sentence: 'An airplane flies high above the white clouds.', sentenceKo: '비행기가 하얀 구름 위로 높이 날아간다.' },
+            { word: 'ship', meaning: '배, 선박', level: 'ELEMENTARY', sentence: 'A huge ship sails across the deep ocean.', sentenceKo: '거대한 배가 깊은 바다를 가로질러 항해한다.' },
+            { word: 'bicycle', meaning: '자전거', level: 'ELEMENTARY', sentence: 'I ride my bicycle in the park on Sundays.', sentenceKo: '나는 일요일마다 공원에서 자전거를 탄다.' },
+            { word: 'subway', meaning: '지하철', level: 'ELEMENTARY', sentence: 'Taking the subway is very fast in the city.', sentenceKo: '도시에서는 지하철을 타는 것이 매우 빠르다.' },
+            { word: 'taxi', meaning: '택시', level: 'ELEMENTARY', sentence: 'We took a taxi to the airport.', sentenceKo: '우리는 공항까지 택시를 탔다.' },
+            { word: 'truck', meaning: '트럭', level: 'ELEMENTARY', sentence: 'A big truck carries heavy boxes.', sentenceKo: '큰 트럭이 무거운 상자들을 운반한다.' },
+            { word: 'hospital', meaning: '병원', level: 'ELEMENTARY', sentence: 'Doctors and nurses work at the hospital.', sentenceKo: '의사와 간호사들은 병원에서 일한다.' },
+            { word: 'bank', meaning: '은행', level: 'ELEMENTARY', sentence: 'Mom went to the bank to save money.', sentenceKo: '엄마는 돈을 저축하기 위해 은행에 가셨다.' },
+            { word: 'library', meaning: '도서관', level: 'ELEMENTARY', sentence: 'Be quiet when you read in the library.', sentenceKo: '도서관에서 책을 읽을 때는 조용히 하세요.' },
+            { word: 'museum', meaning: '박물관', level: 'ELEMENTARY', sentence: 'We saw old paintings at the museum.', sentenceKo: '우리는 박물관에서 오래된 그림들을 보았다.' },
+            { word: 'store', meaning: '가게, 상점', level: 'ELEMENTARY', sentence: 'Let’s buy some snacks at the corner store.', sentenceKo: '모퉁이 가게에서 간식을 좀 삽시다.' },
+            { word: 'market', meaning: '시장', level: 'ELEMENTARY', sentence: 'Fresh vegetables are sold at the market.', sentenceKo: '신선한 채소들이 시장에서 판매된다.' },
+            { word: 'restaurant', meaning: '식당', level: 'ELEMENTARY', sentence: 'Our family ate dinner at a nice restaurant.', sentenceKo: '우리 가족은 멋진 식당에서 저녁을 먹었다.' },
+            { word: 'zoo', meaning: '동물원', level: 'ELEMENTARY', sentence: 'We saw lions and giraffes at the zoo.', sentenceKo: '우리는 동물원에서 사자와 기린을 보았다.' },
+            { word: 'farm', meaning: '농장', level: 'ELEMENTARY', sentence: 'Cows and sheep live on the green farm.', sentenceKo: '소와 양들이 푸른 농장에서 산다.' },
+            { word: 'city', meaning: '도시', level: 'ELEMENTARY', sentence: 'Seoul is a large and busy city.', sentenceKo: '서울은 크고 활기찬 도시이다.' },
+            { word: 'village', meaning: '마을', level: 'ELEMENTARY', sentence: 'A small village sits near the quiet river.', sentenceKo: '작은 마을이 조용한 강 근처에 자리 잡고 있다.' },
+            { word: 'country', meaning: '나라, 시골', level: 'ELEMENTARY', sentence: 'Korea is a country with four clear seasons.', sentenceKo: '한국은 사계절이 뚜렷한 나라이다.' },
+            { word: 'world', meaning: '세계, 세상', level: 'ELEMENTARY', sentence: 'People around the world love music and sports.', sentenceKo: '전 세계 사람들은 음악과 스포츠를 사랑한다.' },
+            { word: 'doctor', meaning: '의사', level: 'ELEMENTARY', sentence: 'The kind doctor checked my sore throat.', sentenceKo: '친절한 의사 선생님이 나의 아픈 목을 진찰하셨다.' },
+            { word: 'nurse', meaning: '간호사', level: 'ELEMENTARY', sentence: 'The nurse smiled and gave me medicine.', sentenceKo: '간호사 선생님이 미소 지으며 나에게 약을 주셨다.' },
+            { word: 'police', meaning: '경찰', level: 'ELEMENTARY', sentence: 'The police officer helps keep our town safe.', sentenceKo: '경찰관은 우리 마을을 안전하게 지키는 것을 돕는다.' },
+            { word: 'cook', meaning: '요리사, 요리하다', level: 'ELEMENTARY', sentence: 'A skilled cook makes tasty meals.', sentenceKo: '숙련된 요리사는 맛있는 식사를 만든다.' },
+            { word: 'singer', meaning: '가수', level: 'ELEMENTARY', sentence: 'The famous singer sang a wonderful song.', sentenceKo: '유명한 가수가 멋진 노래를 불렀다.' },
+            { word: 'farmer', meaning: '농부', level: 'ELEMENTARY', sentence: 'The farmer grows healthy vegetables.', sentenceKo: '농부는 건강한 채소를 기른다.' },
+            { word: 'driver', meaning: '운전사', level: 'ELEMENTARY', sentence: 'The bus driver greeted every passenger.', sentenceKo: '버스 운전사가 모든 승객에게 인사했다.' },
+            { word: 'pilot', meaning: '조종사', level: 'ELEMENTARY', sentence: 'The pilot landed the airplane safely.', sentenceKo: '조종사가 비행기를 안전하게 착륙시켰다.' },
+            { word: 'king', meaning: '왕', level: 'ELEMENTARY', sentence: 'The wise king ruled the kingdom fairly.', sentenceKo: '현명한 왕이 왕국을 공정하게 다스렸다.' },
+            { word: 'queen', meaning: '여왕', level: 'ELEMENTARY', sentence: 'The queen wore a golden crown.', sentenceKo: '여왕은 황금 왕관을 썼다.' },
+            { word: 'baby', meaning: '아기', level: 'ELEMENTARY', sentence: 'The little baby smiled at her mother.', sentenceKo: '어린 아기가 엄마를 보고 미소 지었다.' },
+            { word: 'child', meaning: '어린이', level: 'ELEMENTARY', sentence: 'Every child enjoys playing games.', sentenceKo: '모든 어린이는 게임하는 것을 즐긴다.' },
+            { word: 'boy', meaning: '소년', level: 'ELEMENTARY', sentence: 'The boy kicked the soccer ball far.', sentenceKo: '그 소년은 축구공을 멀리 찼다.' },
+            { word: 'girl', meaning: '소녀', level: 'ELEMENTARY', sentence: 'The girl is reading an interesting story.', sentenceKo: '그 소녀는 재미있는 이야기를 읽고 있다.' },
+            { word: 'man', meaning: '남자', level: 'ELEMENTARY', sentence: 'A tall man opened the heavy door.', sentenceKo: '키 큰 남자가 무거운 문을 열었다.' },
+            { word: 'woman', meaning: '여자', level: 'ELEMENTARY', sentence: 'The woman carried a basket of flowers.', sentenceKo: '그 여자는 꽃바구니를 들고 있었다.' },
+            { word: 'morning', meaning: '아침', level: 'ELEMENTARY', sentence: 'I brush my teeth every morning.', sentenceKo: '나는 매일 아침 이를 닦는다.' },
+            { word: 'afternoon', meaning: '오후', level: 'ELEMENTARY', sentence: 'We play basketball in the afternoon.', sentenceKo: '우리는 오후에 농구를 한다.' },
+            { word: 'evening', meaning: '저녁', level: 'ELEMENTARY', sentence: 'The sky turns orange in the evening.', sentenceKo: '저녁에는 하늘이 주황색으로 변한다.' },
+            { word: 'night', meaning: '밤', level: 'ELEMENTARY', sentence: 'Stars shine brightly at night.', sentenceKo: '별들은 밤에 밝게 빛난다.' },
+            { word: 'today', meaning: '오늘', level: 'ELEMENTARY', sentence: 'What day of the week is it today?', sentenceKo: '오늘은 무슨 요일인가요?' },
+            { word: 'tomorrow', meaning: '내일', level: 'ELEMENTARY', sentence: 'We will go on a field trip tomorrow.', sentenceKo: '우리는 내일 현장 학습을 갈 것이다.' },
+            { word: 'yesterday', meaning: '어제', level: 'ELEMENTARY', sentence: 'It rained all day long yesterday.', sentenceKo: '어제는 하루 종일 비가 내렸다.' },
+            { word: 'week', meaning: '주, 일주일', level: 'ELEMENTARY', sentence: 'There are seven days in one week.', sentenceKo: '일주일에는 7일이 있다.' },
+            { word: 'month', meaning: '달, 개월', level: 'ELEMENTARY', sentence: 'July is the seventh month of the year.', sentenceKo: '7월은 일 년의 일곱 번째 달이다.' },
+            { word: 'year', meaning: '해, 년', level: 'ELEMENTARY', sentence: 'Happy New Year to all my friends!', sentenceKo: '내 모든 친구들 새해 복 많이 받아!' },
+            { word: 'time', meaning: '시간', level: 'ELEMENTARY', sentence: 'It is time to start our English class.', sentenceKo: '영어 수업을 시작할 시간이다.' },
+            { word: 'money', meaning: '돈', level: 'ELEMENTARY', sentence: 'Save your money in a piggy bank.', sentenceKo: '돼지 저금통에 돈을 저축하세요.' },
+            { word: 'game', meaning: '게임, 경기', level: 'ELEMENTARY', sentence: 'Let’s play a fun board game together.', sentenceKo: '함께 재미있는 보드게임을 합시다.' },
+            { word: 'ball', meaning: '공', level: 'ELEMENTARY', sentence: 'Throw the ball to your partner.', sentenceKo: '짝에게 공을 던져 주세요.' },
+            { word: 'doll', meaning: '인형', level: 'ELEMENTARY', sentence: 'She hugs her favorite teddy bear doll.', sentenceKo: '그녀는 자신이 가장 좋아하는 곰 인형을 껴안는다.' },
+            { word: 'robot', meaning: '로봇', level: 'ELEMENTARY', sentence: 'The robot can walk and talk like a human.', sentenceKo: '그 로봇은 사람처럼 걷고 말할 수 있다.' },
+            { word: 'toy', meaning: '장난감', level: 'ELEMENTARY', sentence: 'Put every toy back into the box.', sentenceKo: '모든 장난감을 상자 안에 다시 넣으세요.' },
+            { word: 'music', meaning: '음악', level: 'ELEMENTARY', sentence: 'Listening to cheerful music makes me smile.', sentenceKo: '경쾌한 음악을 들으면 미소가 지어진다.' },
+            { word: 'song', meaning: '노래', level: 'ELEMENTARY', sentence: 'Everyone sang the school song loudly.', sentenceKo: '모두가 교가를 큰 소리로 불렀다.' },
+            { word: 'piano', meaning: '피아노', level: 'ELEMENTARY', sentence: 'She practices playing the piano every day.', sentenceKo: '그녀는 매일 피아노 연주를 연습한다.' },
+            { word: 'guitar', meaning: '기타', level: 'ELEMENTARY', sentence: 'He plays sweet melodies on his guitar.', sentenceKo: '그는 기타로 감미로운 멜로디를 연주한다.' },
+            { word: 'picture', meaning: '그림, 사진', level: 'ELEMENTARY', sentence: 'Let’s take a group picture together.', sentenceKo: '함께 단체 사진을 찍읍시다.' },
+            { word: 'color', meaning: '색깔', level: 'ELEMENTARY', sentence: 'What is your favorite color?', sentenceKo: '네가 가장 좋아하는 색깔은 무엇이니?' },
+            { word: 'white', meaning: '하얀색', level: 'ELEMENTARY', sentence: 'Polar bears have thick white fur.', sentenceKo: '북극곰은 두꺼운 하얀색 털을 가지고 있다.' },
+            { word: 'black', meaning: '검은색', level: 'ELEMENTARY', sentence: 'The night sky is deep black.', sentenceKo: '밤하늘은 짙은 검은색이다.' },
+            { word: 'pink', meaning: '분홍색', level: 'ELEMENTARY', sentence: 'Cherry blossoms are soft pink in spring.', sentenceKo: '벚꽃은 봄에 연한 분홍색이다.' },
+            { word: 'brown', meaning: '갈색', level: 'ELEMENTARY', sentence: 'Chocolate and tree trunks are brown.', sentenceKo: '초콜릿과 나무줄기는 갈색이다.' },
+            { word: 'purple', meaning: '보라색', level: 'ELEMENTARY', sentence: 'Eggplants and grapes are purple.', sentenceKo: '가지와 포도는 보라색이다.' },
+            { word: 'gray', meaning: '회색', level: 'ELEMENTARY', sentence: 'Rain clouds often look dark gray.', sentenceKo: '비구름은 종종 짙은 회색으로 보인다.' },
+            { word: 'run', meaning: '달리다', level: 'ELEMENTARY', sentence: 'Athletes run fast on the track.', sentenceKo: '운동선수들이 트랙 위를 빠르게 달린다.' },
+            { word: 'walk', meaning: '걷다', level: 'ELEMENTARY', sentence: 'We walk to school together every morning.', sentenceKo: '우리는 매일 아침 함께 학교에 걸어간다.' },
+            { word: 'jump', meaning: '점프하다, 뛰다', level: 'ELEMENTARY', sentence: 'Frogs and kangaroos can jump very high.', sentenceKo: '개구리와 캥거루는 매우 높이 뛸 수 있다.' },
+            { word: 'swim', meaning: '수영하다', level: 'ELEMENTARY', sentence: 'Ducks swim smoothly on the lake.', sentenceKo: '오리들이 호수 위에서 부드럽게 헤엄친다.' },
+            { word: 'fly', meaning: '날다', level: 'ELEMENTARY', sentence: 'Birds fly high in the clear sky.', sentenceKo: '새들이 맑은 하늘 높이 날아다닌다.' },
+            { word: 'eat', meaning: '먹다', level: 'ELEMENTARY', sentence: 'Wash your hands before you eat lunch.', sentenceKo: '점심을 먹기 전에 손을 씻으세요.' },
+            { word: 'drink', meaning: '마시다', level: 'ELEMENTARY', sentence: 'Remember to drink plenty of water.', sentenceKo: '물을 충분히 마시는 것을 기억하세요.' },
+            { word: 'sleep', meaning: '자다', level: 'ELEMENTARY', sentence: 'Cats like to sleep in warm sunny spots.', sentenceKo: '고양이들은 따뜻하고 햇볕이 드는 곳에서 자는 것을 좋아한다.' },
+            { word: 'read', meaning: '읽다', level: 'ELEMENTARY', sentence: 'I read adventure stories before bedtime.', sentenceKo: '나는 잠자리에 들기 전에 모험 이야기를 읽는다.' },
+            { word: 'write', meaning: '쓰다', level: 'ELEMENTARY', sentence: 'Please write your answer on the board.', sentenceKo: '칠판에 정답을 적어 주세요.' },
+            { word: 'listen', meaning: '듣다', level: 'ELEMENTARY', sentence: 'Please listen carefully to the teacher.', sentenceKo: '선생님 말씀을 주의 깊게 들으세요.' },
+            { word: 'speak', meaning: '말하다', level: 'ELEMENTARY', sentence: 'Try to speak English with your classmates.', sentenceKo: '반 친구들과 영어로 말하려고 노력해 보세요.' },
+            { word: 'help', meaning: '돕다', level: 'ELEMENTARY', sentence: 'Good friends always help each other.', sentenceKo: '좋은 친구들은 항상 서로를 돕는다.' },
+            { word: 'clean', meaning: '깨끗한, 청소하다', level: 'ELEMENTARY', sentence: 'We clean our classroom every Friday.', sentenceKo: '우리는 매주 금요일 교실을 청소한다.' },
+            { word: 'open', meaning: '열다', level: 'ELEMENTARY', sentence: 'Please open your book to page five.', sentenceKo: '책 5쪽을 펴세요.' },
+            { word: 'close', meaning: '닫다', level: 'ELEMENTARY', sentence: 'Don’t forget to close the refrigerator door.', sentenceKo: '냉장고 문을 닫는 것을 잊지 마세요.' },
+            { word: 'smile', meaning: '미소 짓다', level: 'ELEMENTARY', sentence: 'Always smile when you greet others.', sentenceKo: '다른 사람들에게 인사할 때는 항상 미소 지으세요.' },
+            { word: 'laugh', meaning: '웃다', level: 'ELEMENTARY', sentence: 'The funny clown made everyone laugh.', sentenceKo: '재미있는 광대가 모두를 웃게 만들었다.' },
+            { word: 'cry', meaning: '울다', level: 'ELEMENTARY', sentence: 'The baby started to cry when hungry.', sentenceKo: '아기는 배가 고프자 울기 시작했다.' },
+            { word: 'love', meaning: '사랑하다', level: 'ELEMENTARY', sentence: 'I love my family and my friends.', sentenceKo: '나는 나의 가족과 친구들을 사랑한다.' },
+            { word: 'like', meaning: '좋아하다', level: 'ELEMENTARY', sentence: 'Do you like playing soccer after school?', sentenceKo: '방과 후에 축구하는 것을 좋아하니?' },
+            { word: 'good', meaning: '좋은', level: 'ELEMENTARY', sentence: 'Eating fresh fruit is good for your health.', sentenceKo: '신선한 과일을 먹는 것은 건강에 좋다.' },
+            { word: 'bad', meaning: '나쁜', level: 'ELEMENTARY', sentence: 'Eating too much candy is bad for teeth.', sentenceKo: '사탕을 너무 많이 먹는 것은 치아에 나쁘다.' },
+            { word: 'hot', meaning: '더운, 뜨거운', level: 'ELEMENTARY', sentence: 'Be careful because the soup is very hot.', sentenceKo: '수프가 매우 뜨거우니 조심하세요.' },
+            { word: 'cold', meaning: '추운, 차가운', level: 'ELEMENTARY', sentence: 'Drink warm cocoa on a cold winter day.', sentenceKo: '추운 겨울날에는 따뜻한 코코아를 마시세요.' },
+            { word: 'warm', meaning: '따뜻한', level: 'ELEMENTARY', sentence: 'Spring brings warm sunshine and gentle breezes.', sentenceKo: '봄은 따뜻한 햇살과 부드러운 산들바람을 가져온다.' },
+            { word: 'cool', meaning: '시원한, 멋진', level: 'ELEMENTARY', sentence: 'The shade under the tree feels very cool.', sentenceKo: '나무 아래 그늘은 매우 시원하게 느껴진다.' },
+            { word: 'new', meaning: '새로운', level: 'ELEMENTARY', sentence: 'I got a new backpack for the new semester.', sentenceKo: '나는 새 학기를 맞아 새 책가방을 받았다.' },
+            { word: 'old', meaning: '오래된, 늙은', level: 'ELEMENTARY', sentence: 'That giant oak tree is very old.', sentenceKo: '저 거대한 참나무는 매우 오래되었다.' },
+            { word: 'tall', meaning: '키가 큰', level: 'ELEMENTARY', sentence: 'Giraffes are very tall animals with long necks.', sentenceKo: '기린은 긴 목을 가진 매우 키가 큰 동물이다.' },
+            { word: 'short', meaning: '짧은, 키가 작은', level: 'ELEMENTARY', sentence: 'A rabbit has a short fluffy tail.', sentenceKo: '토끼는 짧고 복슬복슬한 꼬리를 가지고 있다.' },
+            { word: 'long', meaning: '긴', level: 'ELEMENTARY', sentence: 'The Han River is a very long river.', sentenceKo: '한강은 매우 긴 강이다.' },
+            { word: 'heavy', meaning: '무거운', level: 'ELEMENTARY', sentence: 'This box full of books is too heavy.', sentenceKo: '책으로 가득 찬 이 상자는 너무 무겁다.' },
+            { word: 'light', meaning: '가벼운, 빛', level: 'ELEMENTARY', sentence: 'A bird’s feather is very soft and light.', sentenceKo: '새의 깃털은 매우 부드럽고 가볍다.' },
+            { word: 'strong', meaning: '강한, 튼튼한', level: 'ELEMENTARY', sentence: 'Exercise every day to grow strong.', sentenceKo: '튼튼하게 자라기 위해 매일 운동하세요.' },
+            { word: 'pretty', meaning: '예쁜', level: 'ELEMENTARY', sentence: 'Look at the pretty rainbow after the rain.', sentenceKo: '비가 온 뒤 뜬 예쁜 무지개를 보세요.' },
+            { word: 'cute', meaning: '귀여운', level: 'ELEMENTARY', sentence: 'The little puppy looks so cute!', sentenceKo: '작은 강아지가 정말 귀여워 보인다!' },
+            { word: 'smart', meaning: '똑똑한', level: 'ELEMENTARY', sentence: 'Dolphins are known as very smart animals.', sentenceKo: '돌고래는 매우 똑똑한 동물로 알려져 있다.' },
+            { word: 'kind', meaning: '친절한', level: 'ELEMENTARY', sentence: 'Thank you for being so kind to me.', sentenceKo: '나에게 그렇게 친절하게 대해 줘서 고마워.' },
+            { word: 'brave', meaning: '용감한', level: 'ELEMENTARY', sentence: 'The brave firefighter saved the kitten.', sentenceKo: '용감한 소방관이 아기 고양이를 구했다.' },
+            { word: 'quiet', meaning: '조용한', level: 'ELEMENTARY', sentence: 'Please stay quiet during the test.', sentenceKo: '시험 시간 동안 조용히 해 주세요.' },
+
+            // MIDDLE (중등 핵심 200단어)
+            { word: 'adventure', meaning: '모험', level: 'MIDDLE', sentence: 'Exploring an unknown planet is an exciting adventure.', sentenceKo: '미지의 행성을 탐험하는 것은 신나는 모험이다.' },
+            { word: 'courage', meaning: '용기', level: 'MIDDLE', sentence: 'It takes great courage to help others in danger.', sentenceKo: '위험에 처한 다른 사람들을 돕는 데는 큰 용기가 필요하다.' },
+            { word: 'discover', meaning: '발견하다', level: 'MIDDLE', sentence: 'Scientists hope to discover new planets in space.', sentenceKo: '과학자들은 우주에서 새로운 행성을 발견하기를 희망한다.' },
+            { word: 'energy', meaning: '에너지', level: 'MIDDLE', sentence: 'Solar panels collect clean energy from the Sun.', sentenceKo: '태양광 패널은 태양으로부터 깨끗한 에너지를 모은다.' },
+            { word: 'environment', meaning: '환경', level: 'MIDDLE', sentence: 'We should recycle paper to protect our environment.', sentenceKo: '우리는 환경을 보호하기 위해 종이를 재활용해야 한다.' },
+            { word: 'experience', meaning: '경험', level: 'MIDDLE', sentence: 'Volunteering at the shelter was a great experience.', sentenceKo: '보호소에서 봉사활동을 한 것은 훌륭한 경험이었다.' },
+            { word: 'important', meaning: '중요한', level: 'MIDDLE', sentence: 'Teamwork is the most important skill in this mission.', sentenceKo: '팀워크는 이 임무에서 가장 중요한 기술이다.' },
+            { word: 'different', meaning: '다른', level: 'MIDDLE', sentence: 'Everyone has different talents and strengths.', sentenceKo: '모든 사람은 서로 다른 재능과 강점을 가지고 있다.' },
+            { word: 'believe', meaning: '믿다', level: 'MIDDLE', sentence: 'I believe that we can finish all tasks together.', sentenceKo: '나는 우리가 함께 모든 임무를 끝낼 수 있다고 믿는다.' },
+            { word: 'protect', meaning: '보호하다', level: 'MIDDLE', sentence: 'Thick shields protect the spaceship from asteroids.', sentenceKo: '두꺼운 보호막이 운석으로부터 우주선을 보호한다.' },
+            { word: 'escape', meaning: '탈출하다, 도망치다', level: 'MIDDLE', sentence: 'Run quickly to escape from the space monster!', sentenceKo: '우주 괴물에게서 탈출하기 위해 빠르게 달리세요!' },
+            { word: 'signal', meaning: '신호', level: 'MIDDLE', sentence: 'The station received a rescue signal from Mars.', sentenceKo: '우주 정거장은 화성으로부터 구조 신호를 수신했다.' },
+            { word: 'solve', meaning: '해결하다, 풀다', level: 'MIDDLE', sentence: 'Can you solve this English puzzle quickly?', sentenceKo: '이 영어 퍼즐을 빠르게 풀 수 있나요?' },
+            { word: 'mission', meaning: '임무', level: 'MIDDLE', sentence: 'Every crewmate must complete their assigned mission.', sentenceKo: '모든 크루원은 할당된 임무를 완수해야 한다.' },
+            { word: 'observe', meaning: '관찰하다', level: 'MIDDLE', sentence: 'Astronomers observe distant stars with telescopes.', sentenceKo: '천문학자들은 망원경으로 멀리 있는 별들을 관찰한다.' },
+            { word: 'prepare', meaning: '준비하다', level: 'MIDDLE', sentence: 'Astronauts prepare carefully before every space flight.', sentenceKo: '우주비행사들은 모든 우주 비행 전에 신중하게 준비한다.' },
+            { word: 'gravity', meaning: '중력', level: 'MIDDLE', sentence: 'Without gravity, objects float freely in the air.', sentenceKo: '중력이 없으면 물체들이 공중에 자유롭게 떠다닌다.' },
+            { word: 'journey', meaning: '여정, 여행', level: 'MIDDLE', sentence: 'Our long journey across the galaxy has begun.', sentenceKo: '은하계를 가로지르는 우리의 긴 여정이 시작되었다.' },
+            { word: 'memory', meaning: '기억, 추억', level: 'MIDDLE', sentence: 'Learning words with games improves your memory.', sentenceKo: '게임으로 단어를 배우면 기억력이 향상된다.' },
+            { word: 'challenge', meaning: '도전', level: 'MIDDLE', sentence: 'Learning a foreign language is a rewarding challenge.', sentenceKo: '외국어를 배우는 것은 보람 있는 도전이다.' },
+            { word: 'cooperate', meaning: '협력하다', level: 'MIDDLE', sentence: 'Students must cooperate to rescue trapped friends.', sentenceKo: '학생들은 갇힌 친구들을 구출하기 위해 협력해야 한다.' },
+            { word: 'achieve', meaning: '달성하다, 이루다', level: 'MIDDLE', sentence: 'You can achieve your goal if you never give up.', sentenceKo: '포기하지 않는다면 목표를 달성할 수 있다.' },
+            { word: 'improve', meaning: '향상시키다, 나아지다', level: 'MIDDLE', sentence: 'Reading English stories will improve your vocabulary.', sentenceKo: '영어 이야기를 읽는 것은 어휘력을 향상시킬 것이다.' },
+            { word: 'knowledge', meaning: '지식', level: 'MIDDLE', sentence: 'Books give us useful knowledge about the world.', sentenceKo: '책은 우리에게 세상에 관한 유용한 지식을 준다.' },
+            { word: 'imagine', meaning: '상상하다', level: 'MIDDLE', sentence: 'Can you imagine living on another planet?', sentenceKo: '다른 행성에서 사는 것을 상상할 수 있나요?' },
+            { word: 'confident', meaning: '자신감 있는', level: 'MIDDLE', sentence: 'She felt confident after practicing her speech.', sentenceKo: '그녀는 연설을 연습한 후 자신감을 느꼈다.' },
+            { word: 'curious', meaning: '호기심이 많은', level: 'MIDDLE', sentence: 'Children are naturally curious about how things work.', sentenceKo: '아이들은 사물이 어떻게 작동하는지 본래 호기심이 많다.' },
+            { word: 'necessary', meaning: '필요한, 필수적인', level: 'MIDDLE', sentence: 'Oxygen and water are necessary for human survival.', sentenceKo: '산소와 물은 인간의 생존에 필수적이다.' },
+            { word: 'possible', meaning: '가능한', level: 'MIDDLE', sentence: 'Everything is possible when we work as a team.', sentenceKo: '우리가 한 팀으로 일할 때 모든 것이 가능하다.' },
+            { word: 'dangerous', meaning: '위험한', level: 'MIDDLE', sentence: 'Walking alone in the dark hallway is dangerous.', sentenceKo: '어두운 복도를 혼자 걷는 것은 위험하다.' },
+            { word: 'secret', meaning: '비밀', level: 'MIDDLE', sentence: 'They discovered a secret passage behind the wall.', sentenceKo: '그들은 벽 뒤에 있는 비밀 통로를 발견했다.' },
+            { word: 'repair', meaning: '수리하다', level: 'MIDDLE', sentence: 'Engineers hurried to repair the broken engine.', sentenceKo: '기술자들은 고장 난 엔진을 수리하기 위해 서둘렀다.' },
+            { word: 'rescue', meaning: '구조하다, 구출하다', level: 'MIDDLE', sentence: 'Go to the reactor room to rescue your teammate!', sentenceKo: '팀원을 구출하기 위해 원자로실로 가세요!' },
+            { word: 'communicate', meaning: '의사소통하다', level: 'MIDDLE', sentence: 'People communicate with each other using language.', sentenceKo: '사람들은 언어를 사용하여 서로 의사소통한다.' },
+            { word: 'decision', meaning: '결정', level: 'MIDDLE', sentence: 'Making a quick decision saved the entire crew.', sentenceKo: '빠른 결정을 내린 것이 전체 승무원을 구했다.' },
+            { word: 'effort', meaning: '노력', level: 'MIDDLE', sentence: 'Success comes from steady effort and practice.', sentenceKo: '성공은 꾸준한 노력과 연습에서 온다.' },
+            { word: 'future', meaning: '미래', level: 'MIDDLE', sentence: 'We are building a brighter future together.', sentenceKo: '우리는 함께 더 밝은 미래를 만들어 가고 있다.' },
+            { word: 'nature', meaning: '자연', level: 'MIDDLE', sentence: 'We must respect and care for nature around us.', sentenceKo: '우리는 우리 주변의 자연을 존중하고 돌보아야 한다.' },
+            { word: 'reason', meaning: '이유, 원인', level: 'MIDDLE', sentence: 'Tell me the reason why you chose that answer.', sentenceKo: '네가 그 답을 선택한 이유를 말해 줘.' },
+            { word: 'success', meaning: '성공', level: 'MIDDLE', sentence: 'Hard work is the key to success in school.', sentenceKo: '성실한 노력은 학교에서 성공하는 열쇠이다.' },
+            { word: 'ability', meaning: '능력', level: 'MIDDLE', sentence: 'She has the ability to solve complex problems.', sentenceKo: '그녀는 복잡한 문제를 해결하는 능력을 가지고 있다.' },
+            { word: 'accept', meaning: '받아들이다, 수락하다', level: 'MIDDLE', sentence: 'We gladly accept your helpful suggestion.', sentenceKo: '우리는 당신의 유익한 제안을 기꺼이 받아들입니다.' },
+            { word: 'accident', meaning: '사고, 우연', level: 'MIDDLE', sentence: 'Wearing a seatbelt prevents serious injury in an accident.', sentenceKo: '안전벨트를 매면 사고 시 심각한 부상을 예방한다.' },
+            { word: 'accurate', meaning: '정확한', level: 'MIDDLE', sentence: 'The computer gave an accurate measurement of distance.', sentenceKo: '컴퓨터가 거리에 대한 정확한 측정값을 제공했다.' },
+            { word: 'active', meaning: '활동적인, 적극적인', level: 'MIDDLE', sentence: 'Regular exercise keeps your body healthy and active.', sentenceKo: '규칙적인 운동은 신체를 건강하고 활동적으로 유지한다.' },
+            { word: 'actually', meaning: '실제로, 사실은', level: 'MIDDLE', sentence: 'The task looked hard, but it was actually easy.', sentenceKo: '그 임무는 어려워 보였지만 실제로는 쉬웠다.' },
+            { word: 'admire', meaning: '존경하다, 감탄하다', level: 'MIDDLE', sentence: 'Many people admire scientists who explore space.', sentenceKo: '많은 사람들이 우주를 탐험하는 과학자들을 존경한다.' },
+            { word: 'advantage', meaning: '이점, 유리한 점', level: 'MIDDLE', sentence: 'Knowing English gives you a big advantage when traveling.', sentenceKo: '영어를 아는 것은 여행할 때 큰 이점을 준다.' },
+            { word: 'advice', meaning: '조언, 충고', level: 'MIDDLE', sentence: 'My teacher gave me wise advice about studying.', sentenceKo: '선생님께서 공부에 관해 현명한 조언을 해 주셨다.' },
+            { word: 'afford', meaning: '~할 여유가 있다', level: 'MIDDLE', sentence: 'We cannot afford to waste any more time.', sentenceKo: '우리는 더 이상 시간을 낭비할 여유가 없다.' },
+            { word: 'agree', meaning: '동의하다', level: 'MIDDLE', sentence: 'All members agree with the rescue plan.', sentenceKo: '모든 대원이 구출 계획에 동의한다.' },
+            { word: 'allow', meaning: '허락하다, 허용하다', level: 'MIDDLE', sentence: 'Please allow me to explain the rules first.', sentenceKo: '먼저 규칙을 설명하도록 허락해 주세요.' },
+            { word: 'ancient', meaning: '고대의, 아주 오래된', level: 'MIDDLE', sentence: 'People in ancient times watched the stars to navigate.', sentenceKo: '고대 사람들은 항해하기 위해 별을 관찰했다.' },
+            { word: 'announce', meaning: '발표하다, 알리다', level: 'MIDDLE', sentence: 'The captain will announce the mission results soon.', sentenceKo: '선장이 곧 임무 결과를 발표할 것이다.' },
+            { word: 'anxious', meaning: '불안해하는, 염려하는', level: 'MIDDLE', sentence: 'Do not feel anxious when the monster is far away.', sentenceKo: '괴물이 멀리 있을 때는 불안해하지 마세요.' },
+            { word: 'appear', meaning: '나타나다, ~처럼 보이다', level: 'MIDDLE', sentence: 'A strange shadow began to appear in the hallway.', sentenceKo: '이상한 그림자가 복도에 나타나기 시작했다.' },
+            { word: 'appreciate', meaning: '감사하다, 진가를 인정하다', level: 'MIDDLE', sentence: 'I truly appreciate your quick help in the reactor room.', sentenceKo: '원자로실에서 빠르게 도와주셔서 진심으로 감사합니다.' },
+            { word: 'approach', meaning: '다가가다, 접근하다', level: 'MIDDLE', sentence: 'Be careful as you approach the electrical room.', sentenceKo: '전기실에 접근할 때는 조심하세요.' },
+            { word: 'arrange', meaning: '정리하다, 배열하다', level: 'MIDDLE', sentence: 'Please arrange the letters in alphabetical order.', sentenceKo: '알파벳 순서대로 글자들을 배열하세요.' },
+            { word: 'arrive', meaning: '도착하다', level: 'MIDDLE', sentence: 'Our spaceship will arrive at the station safely.', sentenceKo: '우리 우주선은 정거장에 안전하게 도착할 것이다.' },
+            { word: 'article', meaning: '기사, 글, 물품', level: 'MIDDLE', sentence: 'I read an interesting article about black holes.', sentenceKo: '나는 블랙홀에 관한 흥미로운 기사를 읽었다.' },
+            { word: 'atmosphere', meaning: '대기, 분위기', level: 'MIDDLE', sentence: 'Earth’s atmosphere protects us from harmful rays.', sentenceKo: '지구의 대기는 해로운 광선으로부터 우리를 보호한다.' },
+            { word: 'attempt', meaning: '시도하다, 시도', level: 'MIDDLE', sentence: 'Never stop trying after one failed attempt.', sentenceKo: '한 번의 실패한 시도 후에 절대 노력을 멈추지 마세요.' },
+            { word: 'attention', meaning: '주의, 집중', level: 'MIDDLE', sentence: 'Pay close attention to the warning signal.', sentenceKo: '경고 신호에 세심한 주의를 기울이세요.' },
+            { word: 'attitude', meaning: '태도, 마음가짐', level: 'MIDDLE', sentence: 'A positive attitude helps you overcome difficulties.', sentenceKo: '긍정적인 태도는 어려움을 극복하도록 돕는다.' },
+            { word: 'attract', meaning: '끌어들이다, 매료시키다', level: 'MIDDLE', sentence: 'Loud noises may attract the space monster.', sentenceKo: '큰 소음은 우주 괴물을 끌어들일 수 있다.' },
+            { word: 'audience', meaning: '청중, 관객', level: 'MIDDLE', sentence: 'The audience clapped loudly at the end of the play.', sentenceKo: '연극이 끝나자 관객들이 크게 박수를 쳤다.' },
+            { word: 'available', meaning: '이용 가능한, 시간이 있는', level: 'MIDDLE', sentence: 'The stun pulse is available again in the cafeteria.', sentenceKo: '식당에서 음파 기절기를 다시 이용할 수 있다.' },
+            { word: 'average', meaning: '평균, 보통의', level: 'MIDDLE', sentence: 'The average speed of the crew is faster than the monster.', sentenceKo: '크루원의 평균 속도는 괴물보다 빠르다.' },
+            { word: 'avoid', meaning: '피하다, 막다', level: 'MIDDLE', sentence: 'Use the vents to avoid dangerous hallways.', sentenceKo: '위험한 복도를 피하기 위해 환풍구를 사용하세요.' },
+            { word: 'balance', meaning: '균형', level: 'MIDDLE', sentence: 'Keep your balance while walking on the narrow bridge.', sentenceKo: '좁은 다리를 건널 때 균형을 유지하세요.' },
+            { word: 'behavior', meaning: '행동, 태도', level: 'MIDDLE', sentence: 'Scientists study the behavior of wild animals.', sentenceKo: '과학자들은 야생 동물의 행동을 연구한다.' },
+            { word: 'benefit', meaning: '이익, 혜택', level: 'MIDDLE', sentence: 'Reading daily brings many benefit to students.', sentenceKo: '매일 독서하는 것은 학생들에게 많은 이익을 가져다준다.' },
+            { word: 'beyond', meaning: '~너머에, ~을 넘어서', level: 'MIDDLE', sentence: 'Countless stars shine beyond our solar system.', sentenceKo: '수많은 별들이 우리 태양계 너머에서 빛난다.' },
+            { word: 'blame', meaning: '비난하다, ~의 탓으로 돌리다', level: 'MIDDLE', sentence: 'Do not blame others when a mistake happens.', sentenceKo: '실수가 발생했을 때 남을 탓하지 마세요.' },
+            { word: 'bother', meaning: '괴롭히다, 신경 쓰이게 하다', level: 'MIDDLE', sentence: 'Nothing can bother you while solving a word mission.', sentenceKo: '단어 미션을 푸는 동안에는 아무것도 당신을 방해할 수 없다.' },
+            { word: 'brilliant', meaning: '훌륭한, 눈부신, 명석한', level: 'MIDDLE', sentence: 'She came up with a brilliant idea to save everyone.', sentenceKo: '그녀는 모두를 구할 훌륭한 아이디어를 떠올렸다.' },
+            { word: 'calm', meaning: '침착한, 차분한', level: 'MIDDLE', sentence: 'Stay calm and think clearly during an emergency.', sentenceKo: '비상 상황에서는 침착함을 유지하고 명확하게 생각하세요.' },
+            { word: 'cancel', meaning: '취소하다', level: 'MIDDLE', sentence: 'They had to cancel the outdoor event due to rain.', sentenceKo: '비 때문에 야외 행사를 취소해야 했다.' },
+            { word: 'capture', meaning: '붙잡다, 포획하다', level: 'MIDDLE', sentence: 'The monster tries to capture careless crewmates.', sentenceKo: '괴물은 부주의한 크루원들을 붙잡으려 한다.' },
+            { word: 'cause', meaning: '원인, ~을 야기하다', level: 'MIDDLE', sentence: 'Carelessness can cause big problems in space.', sentenceKo: '부주의는 우주에서 큰 문제를 일으킬 수 있다.' },
+            { word: 'celebrate', meaning: '축하하다, 기념하다', level: 'MIDDLE', sentence: 'Let’s celebrate our victory after finishing all tasks!', sentenceKo: '모든 임무를 마친 후 우리의 승리를 축하합시다!' },
+            { word: 'century', meaning: '세기, 100년', level: 'MIDDLE', sentence: 'Space travel grew rapidly in the twentieth century.', sentenceKo: '우주여행은 20세기에 급속도로 발전했다.' },
+            { word: 'certain', meaning: '확실한, 특정한', level: 'MIDDLE', sentence: 'I am certain that teamwork will lead us to victory.', sentenceKo: '나는 팀워크가 우리를 승리로 이끌 것이라고 확신한다.' },
+            { word: 'character', meaning: '성격, 등장인물, 글자', level: 'MIDDLE', sentence: 'Choose your favorite color for your game character.', sentenceKo: '게임 캐릭터를 위해 가장 좋아하는 색상을 선택하세요.' },
+            { word: 'charge', meaning: '충전하다, 책임, 요금', level: 'MIDDLE', sentence: 'We need to charge the main battery in electrical.', sentenceKo: '전기실에서 주 배터리를 충전해야 한다.' },
+            { word: 'cheerful', meaning: '쾌활한, 명랑한', level: 'MIDDLE', sentence: 'Her cheerful voice encouraged the whole team.', sentenceKo: '그녀의 쾌활한 목소리가 팀 전체를 격려했다.' },
+            { word: 'choice', meaning: '선택', level: 'MIDDLE', sentence: 'Helping your trapped friend was the right choice.', sentenceKo: '갇힌 친구를 도운 것은 옳은 선택이었다.' },
+            { word: 'climate', meaning: '기후', level: 'MIDDLE', sentence: 'Global climate change affects animals around the world.', sentenceKo: '지구 기후 변화는 전 세계 동물들에게 영향을 미친다.' },
+            { word: 'collect', meaning: '모으다, 수집하다', level: 'MIDDLE', sentence: 'Scientists collect rock samples from the Moon.', sentenceKo: '과학자들은 달에서 암석 표본을 수집한다.' },
+            { word: 'combine', meaning: '결합하다, 합치다', level: 'MIDDLE', sentence: 'If we combine our efforts, no monster can stop us.', sentenceKo: '우리가 노력을 합친다면 어떤 괴물도 우리를 막을 수 없다.' },
+            { word: 'comfort', meaning: '편안함, 위로하다', level: 'MIDDLE', sentence: 'Kind words bring comfort to worried friends.', sentenceKo: '따뜻한 말은 걱정하는 친구들에게 위로를 준다.' },
+            { word: 'common', meaning: '공통의, 흔한', level: 'MIDDLE', sentence: 'All students share a common list of English missions.', sentenceKo: '모든 학생은 공통된 영어 미션 목록을 공유한다.' },
+            { word: 'compare', meaning: '비교하다', level: 'MIDDLE', sentence: 'Let’s compare the meanings of these two words.', sentenceKo: '이 두 단어의 뜻을 비교해 봅시다.' },
+            { word: 'complete', meaning: '완료하다, 완전한', level: 'MIDDLE', sentence: 'You must complete every task to win the game.', sentenceKo: '게임에서 이기려면 모든 임무를 완료해야 한다.' },
+            { word: 'concentrate', meaning: '집중하다', level: 'MIDDLE', sentence: 'Please concentrate carefully when spelling long words.', sentenceKo: '긴 단어를 철자할 때는 주의 깊게 집중하세요.' },
+            { word: 'condition', meaning: '상태, 조건', level: 'MIDDLE', sentence: 'Check the condition of the engine before launching.', sentenceKo: '발사하기 전에 엔진의 상태를 확인하세요.' },
+            { word: 'connect', meaning: '연결하다', level: 'MIDDLE', sentence: 'Match and connect each word to its Korean meaning.', sentenceKo: '각 단어를 한국어 뜻에 맞게 연결하세요.' },
+            { word: 'consider', meaning: '고려하다, 깊이 생각하다', level: 'MIDDLE', sentence: 'Always consider safety first when exploring.', sentenceKo: '탐험할 때는 항상 안전을 최우선으로 고려하세요.' },
+            { word: 'contain', meaning: '포함하다, 들어 있다', level: 'MIDDLE', sentence: 'This database contain two hundred middle school words.', sentenceKo: '이 데이터베이스에는 200개의 중등 단어가 포함되어 있다.' },
+            { word: 'continue', meaning: '계속하다', level: 'MIDDLE', sentence: 'After being rescued, you can continue your mission.', sentenceKo: '구출된 후에는 임무를 계속할 수 있다.' },
+            { word: 'control', meaning: '통제하다, 조종하다', level: 'MIDDLE', sentence: 'Use the keyboard or joystick to control movement.', sentenceKo: '움직임을 조종하기 위해 키보드나 조이스틱을 사용하세요.' },
+            { word: 'convenient', meaning: '편리한', level: 'MIDDLE', sentence: 'Vents provide a convenient shortcut across the ship.', sentenceKo: '환풍구는 우주선을 가로지르는 편리한 지름길을 제공한다.' },
+            { word: 'conversation', meaning: '대화', level: 'MIDDLE', sentence: 'Practicing English conversation builds confidence.', sentenceKo: '영어 대화를 연습하면 자신감이 길러진다.' },
+            { word: 'create', meaning: '창조하다, 만들다', level: 'MIDDLE', sentence: 'Teachers can create custom word lists for students.', sentenceKo: '교사는 학생들을 위해 맞춤형 단어장을 만들 수 있다.' },
+            { word: 'culture', meaning: '문화', level: 'MIDDLE', sentence: 'Learning languages helps us understand other culture.', sentenceKo: '언어를 배우면 다른 문화를 이해하는 데 도움이 된다.' },
+            { word: 'damage', meaning: '손상, 피해를 입히다', level: 'MIDDLE', sentence: 'Asteroids can damage the outer wall of the ship.', sentenceKo: '운석은 우주선의 외벽에 손상을 입힐 수 있다.' },
+            { word: 'decade', meaning: '10년', level: 'MIDDLE', sentence: 'Technology has changed greatly over the past decade.', sentenceKo: '지난 10년 동안 기술은 크게 변화했다.' },
+            { word: 'decrease', meaning: '줄어들다, 감소하다', level: 'MIDDLE', sentence: 'The number of remaining tasks will decrease soon.', sentenceKo: '남은 임무의 수가 곧 줄어들 것이다.' },
+            { word: 'defend', meaning: '방어하다, 지키다', level: 'MIDDLE', sentence: 'Use the stun pulse to defend the crew.', sentenceKo: '크루원을 방어하기 위해 음파 기절기를 사용하세요.' },
+            { word: 'delay', meaning: '지연시키다, 미루다', level: 'MIDDLE', sentence: 'Do not delay rescuing a teammate in trouble.', sentenceKo: '위험에 처한 팀원을 구출하는 것을 미루지 마세요.' },
+            { word: 'deliver', meaning: '배달하다, 전달하다', level: 'MIDDLE', sentence: 'Satellites deliver signals across the globe.', sentenceKo: '인공위성은 전 세계로 신호를 전달한다.' },
+            { word: 'depend', meaning: '의존하다, 달려 있다', level: 'MIDDLE', sentence: 'Our survival depend on helping one another.', sentenceKo: '우리의 생존은 서로 돕는 것에 달려 있다.' },
+            { word: 'describe', meaning: '묘사하다, 설명하다', level: 'MIDDLE', sentence: 'Can you describe what the space monster looks like?', sentenceKo: '우주 괴물이 어떻게 생겼는지 묘사할 수 있나요?' },
+            { word: 'design', meaning: '설계하다, 디자인', level: 'MIDDLE', sentence: 'Engineers design safe spaceships for astronauts.', sentenceKo: '기술자들은 우주비행사를 위한 안전한 우주선을 설계한다.' },
+            { word: 'detail', meaning: '세부 사항', level: 'MIDDLE', sentence: 'Pay attention to every detail of the English sentence.', sentenceKo: '영어 문장의 모든 세부 사항에 주의를 기울이세요.' },
+            { word: 'determine', meaning: '결정하다, 결심하다', level: 'MIDDLE', sentence: 'Your speed and accuracy determine the final score.', sentenceKo: '당신의 속도와 정확성이 최종 결과를 결정한다.' },
+            { word: 'develop', meaning: '발전시키다, 개발하다', level: 'MIDDLE', sentence: 'Playing word games helps develop memory skills.', sentenceKo: '단어 게임을 하면 기억력 기술을 발전시키는 데 도움이 된다.' },
+            { word: 'direction', meaning: '방향, 지시', level: 'MIDDLE', sentence: 'Run in the opposite direction when you see the monster.', sentenceKo: '괴물을 보면 반대 방향으로 달리세요.' },
+            { word: 'disappear', meaning: '사라지다', level: 'MIDDLE', sentence: 'The purple cocoon will disappear once you are rescued.', sentenceKo: '구출되면 보라색 고치가 사라질 것이다.' },
+            { word: 'disappoint', meaning: '실망시키다', level: 'MIDDLE', sentence: 'Keep trying so you will not disappoint yourself.', sentenceKo: '스스로를 실망시키지 않도록 계속 노력하세요.' },
+            { word: 'distance', meaning: '거리', level: 'MIDDLE', sentence: 'Keep a safe distance from the patrolling monster.', sentenceKo: '순찰 중인 괴물로부터 안전한 거리를 유지하세요.' },
+            { word: 'divide', meaning: '나누다, 분할하다', level: 'MIDDLE', sentence: 'Let’s divide the map into zones to watch carefully.', sentenceKo: '주의 깊게 살피기 위해 지도를 구역별로 나눕시다.' },
+            { word: 'doubt', meaning: '의심하다, 의심', level: 'MIDDLE', sentence: 'There is no doubt that you can master these words.', sentenceKo: '당신이 이 단어들을 마스터할 수 있다는 데는 의심의 여지가 없다.' },
+            { word: 'eager', meaning: '열망하는, 간절히 바라는', level: 'MIDDLE', sentence: 'Students were eager to start the space mission.', sentenceKo: '학생들은 우주 임무를 시작하기를 간절히 바랐다.' },
+            { word: 'educate', meaning: '교육하다, 가르치다', level: 'MIDDLE', sentence: 'Games can both entertain and educate learners.', sentenceKo: '게임은 학습자를 즐겁게 하는 동시에 교육할 수 있다.' },
+            { word: 'effect', meaning: '효과, 영향', level: 'MIDDLE', sentence: 'The stun wave has an immediate effect on monsters.', sentenceKo: '음파 파동은 괴물들에게 즉각적인 효과를 미친다.' },
+            { word: 'efficient', meaning: '효율적인', level: 'MIDDLE', sentence: 'Using vents is the most efficient way to travel.', sentenceKo: '환풍구를 이용하는 것이 이동하는 가장 효율적인 방법이다.' },
+            { word: 'encourage', meaning: '격려하다, 용기를 북돋우다', level: 'MIDDLE', sentence: 'Always encourage your classmates when they make mistakes.', sentenceKo: '반 친구들이 실수할 때 항상 격려해 주세요.' },
+            { word: 'enemy', meaning: '적', level: 'MIDDLE', sentence: 'The space monster is our only enemy on this ship.', sentenceKo: '우주 괴물은 이 우주선에서 우리의 유일한 적이다.' },
+            { word: 'enormous', meaning: '거대한, 막대한', level: 'MIDDLE', sentence: 'An enormous monster appeared in the reactor room.', sentenceKo: '거대한 괴물이 원자로실에 나타났다.' },
+            { word: 'entire', meaning: '전체의, 온', level: 'MIDDLE', sentence: 'The entire crew celebrated when tasks reached 100%.', sentenceKo: '임무가 100%에 도달하자 전체 승무원이 기뻐했다.' },
+            { word: 'equal', meaning: '동등한, 같은', level: 'MIDDLE', sentence: 'Every player receives an equal number of missions.', sentenceKo: '모든 플레이어는 동일한 수의 미션을 받는다.' },
+            { word: 'equipment', meaning: '장비, 설비', level: 'MIDDLE', sentence: 'Check your oxygen equipment before leaving the base.', sentenceKo: '기지를 떠나기 전에 산소 장비를 점검하세요.' },
+            { word: 'essential', meaning: '필수적인, 본질적인', level: 'MIDDLE', sentence: 'Cooperation is essential for surviving stage five.', sentenceKo: '5단계에서 살아남기 위해서는 협력이 필수적이다.' },
+            { word: 'event', meaning: '사건, 행사', level: 'MIDDLE', sentence: 'Today’s English quiz event was exciting for everyone.', sentenceKo: '오늘의 영어 퀴즈 행사는 모두에게 신나는 일이었다.' },
+            { word: 'evidence', meaning: '증거', level: 'MIDDLE', sentence: 'Scientists look for evidence of water on Mars.', sentenceKo: '과학자들은 화성에서 물의 증거를 찾는다.' },
+            { word: 'exact', meaning: '정확한, 정밀한', level: 'MIDDLE', sentence: 'Type the exact spelling of the English word.', sentenceKo: '영단어의 정확한 철자를 입력하세요.' },
+            { word: 'examine', meaning: '조사하다, 검사하다', level: 'MIDDLE', sentence: 'Please examine the sentence carefully before choosing.', sentenceKo: '선택하기 전에 문장을 주의 깊게 살펴보세요.' },
+            { word: 'excellent', meaning: '훌륭한, 뛰어난', level: 'MIDDLE', sentence: 'You did an excellent job solving all the puzzles!', sentenceKo: '모든 퍼즐을 정말 훌륭하게 해결했어요!' },
+            { word: 'exchange', meaning: '교환하다', level: 'MIDDLE', sentence: 'Students exchange ideas to finish tasks faster.', sentenceKo: '학생들은 임무를 더 빨리 끝내기 위해 아이디어를 교환한다.' },
+            { word: 'exciting', meaning: '흥미진진한, 신나는', level: 'MIDDLE', sentence: 'Escaping through the vent was an exciting moment.', sentenceKo: '환풍구를 통해 탈출한 것은 흥미진진한 순간이었다.' },
+            { word: 'exercise', meaning: '운동, 연습하다', level: 'MIDDLE', sentence: 'Daily vocabulary exercise strengthens your English skills.', sentenceKo: '매일 하는 어휘 연습은 영어 실력을 탄탄하게 한다.' },
+            { word: 'exist', meaning: '존재하다', level: 'MIDDLE', sentence: 'Billions of galaxies exist in the universe.', sentenceKo: '수십억 개의 은하가 우주에 존재한다.' },
+            { word: 'expect', meaning: '기대하다, 예상하다', level: 'MIDDLE', sentence: 'We expect everyone to return safely to the cafeteria.', sentenceKo: '우리는 모두가 식당으로 안전하게 돌아오기를 기대한다.' },
+            { word: 'experiment', meaning: '실험', level: 'MIDDLE', sentence: 'Astronauts conduct science experiment in zero gravity.', sentenceKo: '우주비행사들은 무중력 상태에서 과학 실험을 수행한다.' },
+            { word: 'explain', meaning: '설명하다', level: 'MIDDLE', sentence: 'Can you explain the meaning of this word in Korean?', sentenceKo: '이 단어의 뜻을 한국어로 설명해 줄 수 있나요?' },
+            { word: 'explore', meaning: '탐험하다, 탐구하다', level: 'MIDDLE', sentence: 'Human beings love to explore unknown worlds.', sentenceKo: '인간은 미지의 세계를 탐험하는 것을 좋아한다.' },
+            { word: 'express', meaning: '표현하다', level: 'MIDDLE', sentence: 'Words allow us to express our thoughts clearly.', sentenceKo: '단어는 우리가 생각을 명확하게 표현할 수 있게 해 준다.' },
+            { word: 'familiar', meaning: '익숙한, 친숙한', level: 'MIDDLE', sentence: 'Reviewing words makes difficult terms feel familiar.', sentenceKo: '단어를 복습하면 어려운 용어도 익숙하게 느껴진다.' },
+            { word: 'famous', meaning: '유명한', level: 'MIDDLE', sentence: 'Neil Armstrong is a famous astronaut.', sentenceKo: '닐 암스트롱은 유명한 우주비행사이다.' },
+            { word: 'fascinating', meaning: '매혹적인, 대단히 흥미로운', level: 'MIDDLE', sentence: 'Space exploration is a fascinating subject for students.', sentenceKo: '우주 탐험은 학생들에게 대단히 흥미로운 주제이다.' },
+            { word: 'fear', meaning: '두려움, 무서워하다', level: 'MIDDLE', sentence: 'Do not let fear stop you from helping friends.', sentenceKo: '두려움 때문에 친구를 돕는 것을 멈추지 마세요.' },
+            { word: 'feature', meaning: '특징, 특색', level: 'MIDDLE', sentence: 'Each stage gives the monster a new feature.', sentenceKo: '각 단계는 괴물에게 새로운 특징을 부여한다.' },
+            { word: 'focus', meaning: '집중하다, 초점', level: 'MIDDLE', sentence: 'Stay calm and focus on completing your word tasks.', sentenceKo: '침착함을 유지하고 단어 임무 완수에 집중하세요.' },
+            { word: 'follow', meaning: '따라가다, 따르다', level: 'MIDDLE', sentence: 'The monster will follow you if you get too close.', sentenceKo: '너무 가까이 다가가면 괴물이 당신을 따라올 것이다.' },
+            { word: 'foreign', meaning: '외국의', level: 'MIDDLE', sentence: 'English is the most widely studied foreign language.', sentenceKo: '영어는 가장 널리 학습되는 외국어이다.' },
+            { word: 'forever', meaning: '영원히', level: 'MIDDLE', sentence: 'Good memories from school last forever.', sentenceKo: '학교에서의 좋은 추억은 영원히 남는다.' },
+            { word: 'forgive', meaning: '용서하다', level: 'MIDDLE', sentence: 'True friends easily forgive small mistakes.', sentenceKo: '진정한 친구는 작은 실수를 쉽게 용서한다.' },
+            { word: 'fortunate', meaning: '운이 좋은, 다행한', level: 'MIDDLE', sentence: 'We were fortunate to find a vent right beside us.', sentenceKo: '바로 옆에서 환풍구를 찾은 것은 정말 다행이었다.' },
+            { word: 'freedom', meaning: '자유', level: 'MIDDLE', sentence: 'Rescuing trapped teammates restores their freedom.', sentenceKo: '갇힌 팀원을 구출하면 그들의 자유가 회복된다.' },
+            { word: 'frequent', meaning: '빈번한, 잦은', level: 'MIDDLE', sentence: 'Frequent practice is the secret to remembering words.', sentenceKo: '빈번한 연습이 단어를 기억하는 비결이다.' },
+            { word: 'frighten', meaning: '겁주다, 놀라게 하다', level: 'MIDDLE', sentence: 'The roaring monster tried to frighten the crew.', sentenceKo: '포효하는 괴물이 승무원들을 겁주려 했다.' },
+            { word: 'gather', meaning: '모이다, 모으다', level: 'MIDDLE', sentence: 'Let’s gather in the cafeteria to use the stun pulse.', sentenceKo: '음파 기절기를 사용하기 위해 식당에 모입시다.' },
+            { word: 'generous', meaning: '관대한, 너그러운', level: 'MIDDLE', sentence: 'She is always generous with her time and help.', sentenceKo: '그녀는 언제나 시간과 도움을 베푸는 데 너그럽다.' },
+            { word: 'gentle', meaning: '온화한, 부드러운', level: 'MIDDLE', sentence: 'A gentle breeze cooled the warm afternoon.', sentenceKo: '부드러운 산들바람이 따뜻한 오후를 식혀 주었다.' },
+            { word: 'goal', meaning: '목표, 골', level: 'MIDDLE', sentence: 'Our main goal is to finish all English missions.', sentenceKo: '우리의 주요 목표는 모든 영어 미션을 완수하는 것이다.' },
+            { word: 'grateful', meaning: '감사하는', level: 'MIDDLE', sentence: 'I am grateful to my friend for rescuing me.', sentenceKo: '나를 구출해 준 친구에게 감사한다.' },
+            { word: 'guard', meaning: '지키다, 경비원', level: 'MIDDLE', sentence: 'Watch the security cameras to guard the hallway.', sentenceKo: '복도를 지키기 위해 보안 카메라를 주시하세요.' },
+            { word: 'guess', meaning: '추측하다', level: 'MIDDLE', sentence: 'Read the clues carefully instead of making a wild guess.', sentenceKo: '무작정 추측하는 대신 단서를 주의 깊게 읽으세요.' },
+            { word: 'habit', meaning: '습관', level: 'MIDDLE', sentence: 'Checking the minimap is a helpful habit in this game.', sentenceKo: '미니맵을 확인하는 것은 이 게임에서 유익한 습관이다.' },
+            { word: 'harmful', meaning: '해로운', level: 'MIDDLE', sentence: 'Breathing polluted air is harmful to our lungs.', sentenceKo: '오염된 공기를 마시는 것은 폐에 해롭다.' },
+            { word: 'healthy', meaning: '건강한', level: 'MIDDLE', sentence: 'Eating balanced meals keeps you strong and healthy.', sentenceKo: '균형 잡힌 식사를 하면 튼튼하고 건강하게 유지된다.' },
+            { word: 'hide', meaning: '숨다, 숨기다', level: 'MIDDLE', sentence: 'You can hide safely while solving a word puzzle.', sentenceKo: '단어 퍼즐을 푸는 동안에는 안전하게 숨을 수 있다.' },
+            { word: 'honest', meaning: '정직한', level: 'MIDDLE', sentence: 'Everyone respects an honest and trustworthy student.', sentenceKo: '모두가 정직하고 신뢰할 수 있는 학생을 존중한다.' },
+            { word: 'horizon', meaning: '수평선, 지평선', level: 'MIDDLE', sentence: 'The sun slowly rose above the distant horizon.', sentenceKo: '태양이 먼 지평선 위로 천천히 떠올랐다.' },
+            { word: 'huge', meaning: '거대한, 엄청난', level: 'MIDDLE', sentence: 'Jupiter is a huge planet in our solar system.', sentenceKo: '목성은 우리 태양계에서 거대한 행성이다.' },
+            { word: 'human', meaning: '인간, 사람의', level: 'MIDDLE', sentence: 'Every human needs air, water, and food to live.', sentenceKo: '모든 인간은 살아가기 위해 공기, 물, 음식이 필요하다.' },
+            { word: 'include', meaning: '포함하다', level: 'MIDDLE', sentence: 'Does the test include words from chapter three?', sentenceKo: '시험에 3장의 단어들이 포함되나요?' },
+            { word: 'increase', meaning: '증가하다, 늘리다', level: 'MIDDLE', sentence: 'Higher stages increase the number of missions.', sentenceKo: '높은 단계는 미션의 수를 늘린다.' },
+            { word: 'independent', meaning: '독립적인', level: 'MIDDLE', sentence: 'Learning to study alone makes you more independent.', sentenceKo: '혼자 공부하는 법을 배우면 더 독립적이 된다.' },
+            { word: 'indicate', meaning: '나타내다, 가리키다', level: 'MIDDLE', sentence: 'Yellow arrows indicate where your next task is located.', sentenceKo: '노란색 표시가 다음 임무가 어디에 있는지 나타낸다.' },
+            { word: 'influence', meaning: '영향, 영향을 미치다', level: 'MIDDLE', sentence: 'Good friends have a positive influence on us.', sentenceKo: '좋은 친구들은 우리에게 긍정적인 영향을 미친다.' },
+            { word: 'inform', meaning: '알리다, 통지하다', level: 'MIDDLE', sentence: 'The alarm will inform you when the monster chases.', sentenceKo: '괴물이 추격할 때 경보가 당신에게 알려 줄 것이다.' },
+            { word: 'insist', meaning: '주장하다, 고집하다', level: 'MIDDLE', sentence: 'He insist on helping his teammate before leaving.', sentenceKo: '그는 떠나기 전에 팀원을 돕겠다고 주장했다.' },
+            { word: 'inspire', meaning: '영감을 주다, 고무하다', level: 'MIDDLE', sentence: 'Great stories inspire students to dream big.', sentenceKo: '위대한 이야기는 학생들에게 큰 꿈을 꾸도록 영감을 준다.' },
+            { word: 'instant', meaning: '즉각적인, 순간', level: 'MIDDLE', sentence: 'The vent gives instant travel to another room.', sentenceKo: '환풍구는 다른 방으로의 즉각적인 이동을 제공한다.' },
+            { word: 'intelligent', meaning: '지능이 높은, 똑똑한', level: 'MIDDLE', sentence: 'Humans are intelligent beings capable of solving puzzles.', sentenceKo: '인간은 퍼즐을 풀 수 있는 지능적인 존재이다.' },
+            { word: 'interest', meaning: '흥미, 관심', level: 'MIDDLE', sentence: 'She shows great interest in astronomy and space.', sentenceKo: '그녀는 천문학과 우주에 큰 관심을 보인다.' },
+            { word: 'interrupt', meaning: '방해하다, 중단시키다', level: 'MIDDLE', sentence: 'Monsters cannot interrupt you while you do a task.', sentenceKo: '임무를 수행하는 동안 괴물은 당신을 방해할 수 없다.' },
+            { word: 'invent', meaning: '발명하다', level: 'MIDDLE', sentence: 'Scientists invent new tools to explore deep space.', sentenceKo: '과학자들은 심우주를 탐험하기 위해 새로운 도구를 발명한다.' },
+            { word: 'involve', meaning: '포함하다, 관련시키다', level: 'MIDDLE', sentence: 'This game involve both quick thinking and teamwork.', sentenceKo: '이 게임은 빠른 사고력과 팀워크를 모두 포함한다.' },
+            { word: 'local', meaning: '지역의, 현지의', level: 'MIDDLE', sentence: 'We visited a local science museum last weekend.', sentenceKo: '우리는 지난 주말 지역 과학 박물관을 방문했다.' },
+            { word: 'locate', meaning: '위치를 찾아내다', level: 'MIDDLE', sentence: 'Open the map to locate your trapped friend.', sentenceKo: '갇힌 친구의 위치를 찾아내려면 지도를 여세요.' },
+            { word: 'manage', meaning: '관리하다, 해내다', level: 'MIDDLE', sentence: 'We manage to escape just before the door closed.', sentenceKo: '우리는 문이 닫히기 직전에 간신히 탈출했다.' },
+            { word: 'material', meaning: '재료, 물질', level: 'MIDDLE', sentence: 'Spacesuits are made from special strong material.', sentenceKo: '우주복은 특별하고 튼튼한 재료로 만들어진다.' },
+            { word: 'measure', meaning: '측정하다', level: 'MIDDLE', sentence: 'Scientists measure the distance between stars.', sentenceKo: '과학자들은 별들 사이의 거리를 측정한다.' },
+            { word: 'method', meaning: '방법', level: 'MIDDLE', sentence: 'Playing games is an enjoyable method for learning.', sentenceKo: '게임을 하는 것은 학습을 위한 즐거운 방법이다.' },
+            { word: 'moment', meaning: '순간', level: 'MIDDLE', sentence: 'Wait for the right moment to run past the monster.', sentenceKo: '괴물 옆을 지나쳐 달릴 적절한 순간을 기다리세요.' },
+            { word: 'mystery', meaning: '신비, 수수께끼', level: 'MIDDLE', sentence: 'The universe is full of fascinating mystery.', sentenceKo: '우주는 매혹적인 신비로 가득 차 있다.' },
+            { word: 'notice', meaning: '알아차리다, 공지', level: 'MIDDLE', sentence: 'Did you notice the monster hiding near storage?', sentenceKo: '창고 근처에 숨어 있는 괴물을 알아차렸나요?' },
+            { word: 'obvious', meaning: '분명한, 명백한', level: 'MIDDLE', sentence: 'The answer becomes obvious once you read the hint.', sentenceKo: '힌트를 읽으면 정답이 분명해진다.' },
+            { word: 'occur', meaning: '일어나다, 발생하다', level: 'MIDDLE', sentence: 'Solar eclipses occur when the Moon blocks the Sun.', sentenceKo: '일식은 달이 태양을 가릴 때 발생한다.' },
+            { word: 'offer', meaning: '제공하다, 제안하다', level: 'MIDDLE', sentence: 'Always offer help to classmates who are stuck.', sentenceKo: '어려움에 처한 반 친구들에게 항상 도움을 제공하세요.' },
+            { word: 'opinion', meaning: '의견', level: 'MIDDLE', sentence: 'Everyone is welcome to share their honest opinion.', sentenceKo: '누구나 자신의 솔직한 의견을 나눌 수 있다.' },
+            { word: 'opportunity', meaning: '기회', level: 'MIDDLE', sentence: 'Every mission is an opportunity to learn a new word.', sentenceKo: '모든 미션은 새로운 단어를 배울 기회이다.' },
+            { word: 'organize', meaning: '정리하다, 조직하다', level: 'MIDDLE', sentence: 'Let’s organize our team strategy before starting.', sentenceKo: '시작하기 전에 우리 팀 전략을 정리합시다.' },
+            { word: 'overcome', meaning: '극복하다', level: 'MIDDLE', sentence: 'Together we can overcome any difficult stage.', sentenceKo: '함께라면 어떤 어려운 단계도 극복할 수 있다.' },
+            { word: 'patient', meaning: '인내심 있는, 환자', level: 'MIDDLE', sentence: 'Be patient and wait for a teammate to rescue you.', sentenceKo: '인내심을 갖고 팀원이 구출해 줄 때까지 기다리세요.' },
+            { word: 'perform', meaning: '수행하다, 공연하다', level: 'MIDDLE', sentence: 'Crewmates perform tasks in different rooms.', sentenceKo: '크루원들은 여러 방에서 임무를 수행한다.' },
+            { word: 'planet', meaning: '행성', level: 'MIDDLE', sentence: 'Earth is the third planet from the Sun.', sentenceKo: '지구는 태양으로부터 세 번째 행성이다.' },
+            { word: 'pollution', meaning: '오염', level: 'MIDDLE', sentence: 'We must reduce plastic waste to stop pollution.', sentenceKo: '오염을 막기 위해 플라스틱 쓰레기를 줄여야 한다.' },
+            { word: 'popular', meaning: '인기 있는', level: 'MIDDLE', sentence: 'Space survival games are very popular among students.', sentenceKo: '우주 생존 게임은 학생들 사이에서 매우 인기가 있다.' },
+            { word: 'positive', meaning: '긍정적인', level: 'MIDDLE', sentence: 'Keep a positive mindset even when tasks get locked.', sentenceKo: '임무가 잠기더라도 긍정적인 마음가짐을 유지하세요.' },
+            { word: 'precious', meaning: '귀중한, 소중한', level: 'MIDDLE', sentence: 'Every second is precious when escaping from danger.', sentenceKo: '위험에서 탈출할 때는 매초가 소중하다.' },
+            { word: 'predict', meaning: '예측하다', level: 'MIDDLE', sentence: 'Try to predict which way the monster will patrol.', sentenceKo: '괴물이 어느 방향으로 순찰할지 예측해 보세요.' },
+            { word: 'prevent', meaning: '예방하다, 막다', level: 'MIDDLE', sentence: 'Using the stun pulse helps prevent capture.', sentenceKo: '음파 기절기를 사용하면 포획을 막는 데 도움이 된다.' },
+            { word: 'progress', meaning: '진행, 진전', level: 'MIDDLE', sentence: 'Watch the top bar to check our mission progress.', sentenceKo: '임무 진행도를 확인하려면 상단 막대를 보세요.' },
+            { word: 'promise', meaning: '약속하다, 약속', level: 'MIDDLE', sentence: 'I promise to come back and rescue you soon!', sentenceKo: '곧 돌아와서 너를 구출하겠다고 약속할게!' },
+            { word: 'provide', meaning: '제공하다', level: 'MIDDLE', sentence: 'Examples provide helpful clues for difficult words.', sentenceKo: '예문은 어려운 단어에 대한 유익한 단서를 제공한다.' },
+            { word: 'purpose', meaning: '목적', level: 'MIDDLE', sentence: 'The purpose of this game is learning English together.', sentenceKo: '이 게임의 목적은 함께 영어를 배우는 것이다.' },
+            { word: 'realize', meaning: '깨닫다, 실현하다', level: 'MIDDLE', sentence: 'I suddenly realize that the vent leads to medbay.', sentenceKo: '나는 환풍구가 의무실로 이어진다는 것을 문득 깨달았다.' },
+            { word: 'receive', meaning: '받다', level: 'MIDDLE', sentence: 'You will receive a warning when danger is near.', sentenceKo: '위험이 가까이 있으면 경고를 받게 된다.' },
+            { word: 'recognize', meaning: '알아보다, 인식하다', level: 'MIDDLE', sentence: 'Monsters cannot recognize players who are doing tasks.', sentenceKo: '괴물은 임무를 수행 중인 플레이어를 인식하지 못한다.' },
+            { word: 'recommend', meaning: '추천하다', level: 'MIDDLE', sentence: 'I recommend checking the radar before entering dark rooms.', sentenceKo: '어두운 방에 들어가기 전에 레이더를 확인하는 것을 추천한다.' },
+            { word: 'recover', meaning: '회복하다', level: 'MIDDLE', sentence: 'Take a deep breath to recover after running fast.', sentenceKo: '빠르게 달린 후 회복하기 위해 심호흡을 하세요.' },
+            { word: 'reduce', meaning: '줄이다', level: 'MIDDLE', sentence: 'Teamwork helps reduce the risk of getting caught.', sentenceKo: '팀워크는 붙잡힐 위험을 줄이는 데 도움이 된다.' },
+            { word: 'reflect', meaning: '반사하다, 반영하다', level: 'MIDDLE', sentence: 'The Moon reflect bright light from the Sun.', sentenceKo: '달은 태양으로부터 오는 밝은 빛을 반사한다.' },
+            { word: 'regret', meaning: '후회하다', level: 'MIDDLE', sentence: 'Study hard today so you will never regret it later.', sentenceKo: '나중에 후회하지 않도록 오늘 열심히 공부하세요.' },
+            { word: 'regular', meaning: '규칙적인, 정기적인', level: 'MIDDLE', sentence: 'Regular review keeps new vocabulary fresh in mind.', sentenceKo: '규칙적인 복습은 새 어휘를 머릿속에 생생하게 유지한다.' },
+            { word: 'relationship', meaning: '관계', level: 'MIDDLE', sentence: 'Helping each other builds a strong relationship in class.', sentenceKo: '서로 돕는 것은 학급에서 끈끈한 관계를 형성한다.' },
+            { word: 'remain', meaning: '남다, 여전히 ~이다', level: 'MIDDLE', sentence: 'Only two tasks remain before we win the game!', sentenceKo: '우리가 게임에서 이기기까지 단 두 개의 임무만 남았다!' },
+            { word: 'remember', meaning: '기억하다', level: 'MIDDLE', sentence: 'Listen to the pronunciation to remember the spelling.', sentenceKo: '철자를 기억하기 위해 발음을 들어 보세요.' },
+            { word: 'remind', meaning: '상기시키다, 일깨우다', level: 'MIDDLE', sentence: 'This sign remind crewmates where the vent goes.', sentenceKo: '이 표지판은 크루원들에게 환풍구가 어디로 향하는지 알려 준다.' },
+            { word: 'remove', meaning: '제거하다, 치우다', level: 'MIDDLE', sentence: 'Completing another task will remove the lock.', sentenceKo: '다른 임무를 완료하면 잠금이 제거된다.' },
+            { word: 'repeat', meaning: '반복하다', level: 'MIDDLE', sentence: 'Please repeat the English word after listening.', sentenceKo: '들은 후에 영단어를 따라 반복해 보세요.' },
+            { word: 'require', meaning: '필요로 하다, 요구하다', level: 'MIDDLE', sentence: 'Stage five require great speed and cooperation.', sentenceKo: '5단계는 뛰어난 속도와 협력을 필요로 한다.' },
+            { word: 'research', meaning: '연구, 조사하다', level: 'MIDDLE', sentence: 'Scientists do research to learn more about galaxies.', sentenceKo: '과학자들은 은하에 대해 더 많이 알기 위해 연구를 한다.' },
+            { word: 'resource', meaning: '자원', level: 'MIDDLE', sentence: 'Clean water is a vital resource on every planet.', sentenceKo: '깨끗한 물은 모든 행성에서 필수적인 자원이다.' },
+            { word: 'respect', meaning: '존중하다, 존경', level: 'MIDDLE', sentence: 'We should respect everyone’s ideas during teamwork.', sentenceKo: '팀워크 중에는 모두의 아이디어를 존중해야 한다.' },
+            { word: 'responsible', meaning: '책임감이 있는', level: 'MIDDLE', sentence: 'Each student is responsible for finishing their missions.', sentenceKo: '각 학생은 자신의 미션을 완수할 책임이 있다.' },
+            { word: 'result', meaning: '결과', level: 'MIDDLE', sentence: 'Victory is the result of everyone working together.', sentenceKo: '승리는 모두가 함께 노력한 결과이다.' },
+            { word: 'return', meaning: '돌아오다, 돌려주다', level: 'MIDDLE', sentence: 'Once rescued, return to your assigned room.', sentenceKo: '구출되면 할당된 방으로 돌아가세요.' },
+            { word: 'review', meaning: '복습하다, 검토하다', level: 'MIDDLE', sentence: 'Let’s review the words we learned in today’s game.', sentenceKo: '오늘 게임에서 배운 단어들을 복습해 봅시다.' },
+            { word: 'reward', meaning: '보상, 보답하다', level: 'MIDDLE', sentence: 'Finishing all tasks brings a great reward of victory.', sentenceKo: '모든 임무를 완수하면 승리라는 큰 보상이 따른다.' },
+            { word: 'satisfy', meaning: '만족시키다', level: 'MIDDLE', sentence: 'Clearing stage five will satisfy the whole class.', sentenceKo: '5단계를 클리어하면 학급 전체가 만족할 것이다.' },
+            { word: 'schedule', meaning: '일정, 시간표', level: 'MIDDLE', sentence: 'Check the class schedule for tomorrow’s English quiz.', sentenceKo: '내일 영어 퀴즈를 위해 학급 시간표를 확인하세요.' },
+            { word: 'search', meaning: '찾다, 수색하다', level: 'MIDDLE', sentence: 'We must search the ship for any trapped friends.', sentenceKo: '갇힌 친구가 있는지 우주선을 수색해야 한다.' },
+            { word: 'separate', meaning: '분리하다, 따로 떨어진', level: 'MIDDLE', sentence: 'Do not stay separate from your team for too long.', sentenceKo: '너무 오랫동안 팀에서 떨어져 있지 마세요.' },
+            { word: 'serious', meaning: '심각한, 진지한', level: 'MIDDLE', sentence: 'Look serious when focusing on hard spelling words.', sentenceKo: '어려운 철자 단어에 집중할 때는 진지해 보인다.' },
+            { word: 'service', meaning: '봉사, 서비스', level: 'MIDDLE', sentence: 'Thank you for your brave service to the crew.', sentenceKo: '승무원들을 위한 용감한 헌신에 감사드립니다.' },
+            { word: 'similar', meaning: '비슷한, 유사한', level: 'MIDDLE', sentence: 'These two words have very similar meanings.', sentenceKo: '이 두 단어는 매우 비슷한 뜻을 가지고 있다.' },
+            { word: 'situation', meaning: '상황', level: 'MIDDLE', sentence: 'Stay calm even in a dangerous situation.', sentenceKo: '위험한 상황에서도 침착함을 유지하세요.' },
+            { word: 'society', meaning: '사회', level: 'MIDDLE', sentence: 'Cooperation makes our society stronger and safer.', sentenceKo: '협력은 우리 사회를 더 강하고 안전하게 만든다.' },
+            { word: 'source', meaning: '원천, 근원', level: 'MIDDLE', sentence: 'The Sun is our main source of light and heat.', sentenceKo: '태양은 우리의 주요 빛과 열의 원천이다.' },
+            { word: 'standard', meaning: '기준, 표준', level: 'MIDDLE', sentence: 'These words meet the middle school English standard.', sentenceKo: '이 단어들은 중학교 영어 기준에 부합한다.' },
+            { word: 'strategy', meaning: '전략', level: 'MIDDLE', sentence: 'Using vents wisely is a smart survival strategy.', sentenceKo: '환풍구를 현명하게 사용하는 것은 똑똑한 생존 전략이다.' },
+            { word: 'strength', meaning: '힘, 강점', level: 'MIDDLE', sentence: 'Our greatest strength is helping each other.', sentenceKo: '우리의 가장 큰 강점은 서로 돕는 것이다.' },
+            { word: 'struggle', meaning: '고군분투하다, 노력하다', level: 'MIDDLE', sentence: 'Do not struggle alone; ask your teammates for help.', sentenceKo: '혼자 고군분투하지 말고 팀원들에게 도움을 요청하세요.' },
+            { word: 'subject', meaning: '과목, 주제', level: 'MIDDLE', sentence: 'English is my favorite school subject.', sentenceKo: '영어는 내가 가장 좋아하는 학교 과목이다.' },
+            { word: 'succeed', meaning: '성공하다', level: 'MIDDLE', sentence: 'If we work together, we will surely succeed.', sentenceKo: '우리가 함께 노력한다면 반드시 성공할 것이다.' },
+            { word: 'suggest', meaning: '제안하다', level: 'MIDDLE', sentence: 'I suggest pressing the stun button right now!', sentenceKo: '지금 바로 음파 기절 버튼을 누를 것을 제안합니다!' },
+            { word: 'support', meaning: '지지하다, 지원하다', level: 'MIDDLE', sentence: 'Team members support one another until the end.', sentenceKo: '팀원들은 끝까지 서로를 지원한다.' },
+            { word: 'surface', meaning: '표면', level: 'MIDDLE', sentence: 'Astronauts walked on the dusty surface of the Moon.', sentenceKo: '우주비행사들은 먼지가 많은 달의 표면을 걸었다.' },
+            { word: 'survive', meaning: '살아남다, 생존하다', level: 'MIDDLE', sentence: 'Run fast and hide well to survive the monster attack!', sentenceKo: '괴물의 공격에서 살아남기 위해 빠르게 달리고 잘 숨으세요!' },
+            { word: 'symbol', meaning: '상징, 기호', level: 'MIDDLE', sentence: 'The dove is a universal symbol of peace.', sentenceKo: '비둘기는 평화의 보편적인 상징이다.' },
+            { word: 'system', meaning: '체계, 시스템', level: 'MIDDLE', sentence: 'The ventilation system connects rooms across the ship.', sentenceKo: '환기 시스템은 우주선 전체의 방들을 연결한다.' },
+            { word: 'talent', meaning: '재능', level: 'MIDDLE', sentence: 'Every student has a unique talent to share.', sentenceKo: '모든 학생은 나눌 수 있는 고유한 재능을 가지고 있다.' },
+            { word: 'technology', meaning: '과학 기술', level: 'MIDDLE', sentence: 'Modern technology allows us to play together online.', sentenceKo: '현대 기술은 우리가 온라인에서 함께 플레이할 수 있게 해 준다.' },
+            { word: 'temperature', meaning: '온도, 기온', level: 'MIDDLE', sentence: 'Space has an extremely cold temperature.', sentenceKo: '우주는 극도로 차가운 온도를 가지고 있다.' },
+            { word: 'tradition', meaning: '전통', level: 'MIDDLE', sentence: 'Helping newcomers is a wonderful class tradition.', sentenceKo: '새로 온 친구를 돕는 것은 훌륭한 학급 전통이다.' },
+            { word: 'translate', meaning: '번역하다', level: 'MIDDLE', sentence: 'Can you translate this English sentence into Korean?', sentenceKo: '이 영어 문장을 한국어로 번역할 수 있나요?' },
+            { word: 'treasure', meaning: '보물, 소중히 여기다', level: 'MIDDLE', sentence: 'Knowledge is a treasure that nobody can steal.', sentenceKo: '지식은 아무도 훔칠 수 없는 보물이다.' },
+            { word: 'trust', meaning: '신뢰하다, 믿음', level: 'MIDDLE', sentence: 'We trust our teammates to rescue us if caught.', sentenceKo: '우리는 잡히더라도 팀원들이 구출해 줄 것이라고 신뢰한다.' },
+            { word: 'understand', meaning: '이해하다', level: 'MIDDLE', sentence: 'Read the example sentence to understand the word.', sentenceKo: '단어를 이해하기 위해 예문을 읽어 보세요.' },
+            { word: 'unique', meaning: '독특한, 유일한', level: 'MIDDLE', sentence: 'Each planet in our solar system is unique.', sentenceKo: '우리 태양계의 각 행성은 독특하다.' },
+            { word: 'valuable', meaning: '가치 있는, 귀중한', level: 'MIDDLE', sentence: 'Learning new words is a valuable use of time.', sentenceKo: '새로운 단어를 배우는 것은 가치 있는 시간 활용이다.' },
+            { word: 'various', meaning: '다양한', level: 'MIDDLE', sentence: 'The game offers various mini-games for vocabulary.', sentenceKo: '이 게임은 어휘를 위한 다양한 미니게임을 제공한다.' },
+            { word: 'victory', meaning: '승리', level: 'MIDDLE', sentence: 'Everyone cheered when we achieved victory.', sentenceKo: '우리가 승리를 거두었을 때 모두가 환호했다.' },
+            { word: 'volunteer', meaning: '자원봉사자, 자발적으로 하다', level: 'MIDDLE', sentence: 'Who will volunteer to rescue our friend in electrical?', sentenceKo: '전기실에 있는 친구를 구출하러 누가 자원할 건가요?' },
+            { word: 'wealth', meaning: '부, 재산, 풍부함', level: 'MIDDLE', sentence: 'Good health is more important than great wealth.', sentenceKo: '좋은 건강은 막대한 부보다 더 중요하다.' },
+            { word: 'whisper', meaning: '속삭이다', level: 'MIDDLE', sentence: 'Speak softly and whisper so the monster won’t hear.', sentenceKo: '괴물이 듣지 못하도록 부드럽게 속삭이세요.' },
+            { word: 'wonderful', meaning: '멋진, 훌륭한', level: 'MIDDLE', sentence: 'What a wonderful teamwork our class showed today!', sentenceKo: '오늘 우리 반이 보여 준 팀워크는 정말 멋졌어요!' }
+        ];
+
+        /**
+         * 2. 학습 상태 관리
+         */
+        const appState = {
+            level: 'ELEMENTARY',
+            customWords: [],
+            deck: [],
+            currentIndex: 0,
+            isFlipped: false,
+            onlyUnmastered: false,
+            masteredSet: new Set(JSON.parse(localStorage.getItem('among_space_mastered') || '[]'))
+        };
+
+        function saveMastered() {
+            localStorage.setItem('among_space_mastered', JSON.stringify([...appState.masteredSet]));
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = 0.92;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function getLevelPool(level) {
+            if (level === 'CUSTOM') return appState.customWords;
+            return VOCAB_DATABASE.filter(item => item.level === level);
+        }
+
+        function rebuildDeck(keepWord = null) {
+            const fullPool = getLevelPool(appState.level);
+            let filtered = appState.onlyUnmastered
+                ? fullPool.filter(item => !appState.masteredSet.has(item.word))
+                : [...fullPool];
+
+            if (filtered.length === 0 && fullPool.length > 0) {
+                appState.onlyUnmastered = false;
+                document.getElementById('filter-unmastered-btn').classList.remove('bg-amber-500', 'text-slate-950');
+                filtered = [...fullPool];
+            }
+
+            appState.deck = filtered;
+            if (keepWord) {
+                const idx = appState.deck.findIndex(item => item.word === keepWord);
+                appState.currentIndex = idx >= 0 ? idx : 0;
+            } else {
+                appState.currentIndex = 0;
+            }
+            appState.isFlipped = false;
+            renderCard();
+        }
+
+        function renderCard() {
+            const fullPool = getLevelPool(appState.level);
+            const masteredCount = fullPool.filter(item => appState.masteredSet.has(item.word)).length;
+            const totalCount = fullPool.length;
+            const pct = totalCount > 0 ? Math.round((masteredCount / totalCount) * 100) : 0;
+
+            document.getElementById('mastered-count-text').textContent = masteredCount;
+            document.getElementById('mastered-pct-text').textContent = `${pct}%`;
+            document.getElementById('mastered-progress-bar').style.width = `${pct}%`;
+
+            const inner = document.getElementById('flashcard-inner');
+            inner.classList.toggle('flipped', appState.isFlipped);
+
+            if (appState.deck.length === 0) {
+                document.getElementById('card-index-text').textContent = '0 / 0';
+                document.getElementById('card-word').textContent = '단어 없음';
+                document.getElementById('card-meaning').textContent = '단어를 추가해 주세요';
+                return;
+            }
+
+            const current = appState.deck[appState.currentIndex];
+            const isMastered = appState.masteredSet.has(current.word);
+
+            document.getElementById('card-index-text').textContent = `${appState.currentIndex + 1} / ${appState.deck.length}`;
+
+            const levelBadges = {
+                BASIC: '기초 알파벳 (A ~ Z)',
+                ELEMENTARY: '초등 필수 영단어',
+                MIDDLE: '중등 핵심 영단어',
+                CUSTOM: '커스텀 단어장'
+            };
+            document.getElementById('card-badge-front').textContent = levelBadges[appState.level] || '영단어';
+
+            const statusBadge = document.getElementById('card-status-badge');
+            const toggleMasteredBtn = document.getElementById('toggle-mastered-btn');
+            if (isMastered) {
+                statusBadge.textContent = '✅ 암기 완료';
+                statusBadge.className = 'text-xs font-black px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
+                toggleMasteredBtn.textContent = '🔄 암기 완료 해제 (M)';
+                toggleMasteredBtn.className = 'bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 text-emerald-300 font-black py-3 rounded-2xl text-sm md:text-base shadow-lg transition active:scale-95';
+            } else {
+                statusBadge.textContent = '미암기';
+                statusBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700';
+                toggleMasteredBtn.textContent = '✅ 암기 완료 체크 (M)';
+                toggleMasteredBtn.className = 'bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-300 text-slate-950 font-black py-3 rounded-2xl text-sm md:text-base shadow-lg transition active:scale-95';
+            }
+
+            // 기초 알파벳일 경우 대소문자 함께 표기
+            document.getElementById('card-word').textContent = current.level === 'BASIC'
+                ? `${current.word} ${current.word.toLowerCase()}`
+                : current.word;
+
+            document.getElementById('card-meaning').textContent = current.meaning;
+
+            // 예문 속 핵심 단어 하이라이트
+            const escapedWord = current.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const highlightRegex = new RegExp(`\\b(${escapedWord})\\b`, 'gi');
+            document.getElementById('card-sentence-en').innerHTML = current.sentence.replace(
+                highlightRegex,
+                '<span class="text-cyan-400 underline decoration-2">$1</span>'
+            );
+            document.getElementById('card-sentence-ko').textContent = current.sentenceKo;
+        }
+
+        function flipCard() {
+            appState.isFlipped = !appState.isFlipped;
+            document.getElementById('flashcard-inner').classList.toggle('flipped', appState.isFlipped);
+        }
+
+        function goNext() {
+            if (appState.deck.length === 0) return;
+            appState.currentIndex = (appState.currentIndex + 1) % appState.deck.length;
+            appState.isFlipped = false;
+            renderCard();
+        }
+
+        function goPrev() {
+            if (appState.deck.length === 0) return;
+            appState.currentIndex = (appState.currentIndex - 1 + appState.deck.length) % appState.deck.length;
+            appState.isFlipped = false;
+            renderCard();
+        }
+
+        function toggleMasteredCurrent() {
+            if (appState.deck.length === 0) return;
+            const current = appState.deck[appState.currentIndex];
+            if (appState.masteredSet.has(current.word)) {
+                appState.masteredSet.delete(current.word);
+            } else {
+                appState.masteredSet.add(current.word);
+            }
+            saveMastered();
+
+            if (appState.onlyUnmastered) {
+                rebuildDeck();
+            } else {
+                renderCard();
+            }
+        }
+
+        function renderVocabListModal(keyword = '') {
+            const grid = document.getElementById('vocab-grid-list');
+            const pool = getLevelPool(appState.level);
+            const q = keyword.trim().toLowerCase();
+            const filtered = q
+                ? pool.filter(v => v.word.toLowerCase().includes(q) || v.meaning.toLowerCase().includes(q))
+                : pool;
+
+            grid.innerHTML = '';
+            filtered.forEach(item => {
+                const done = appState.masteredSet.has(item.word);
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${
+                    done ? 'bg-emerald-950/40 border-emerald-500/40' : 'bg-slate-950/80 border-slate-800 hover:border-cyan-500/50'
+                }`;
+                row.innerHTML = `
+                    <div class="min-w-0 pr-2">
+                        <div class="font-orbitron font-bold text-sm text-cyan-300 truncate">${item.word}</div>
+                        <div class="text-xs text-slate-300 truncate">${item.meaning}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" class="speak-mini bg-slate-800 hover:bg-slate-700 text-xs px-2 py-1 rounded-lg">🔊</button>
+                        <span class="text-xs font-bold ${done ? 'text-emerald-400' : 'text-slate-500'}">${done ? '✅' : '⬜'}</span>
+                    </div>
+                `;
+                row.querySelector('.speak-mini').onclick = (e) => {
+                    e.stopPropagation();
+                    speakText(item.word);
+                };
+                row.onclick = () => {
+                    appState.onlyUnmastered = false;
+                    document.getElementById('filter-unmastered-btn').classList.remove('bg-amber-500', 'text-slate-950');
+                    rebuildDeck(item.word);
+                    document.getElementById('list-modal').classList.add('hidden');
+                    document.getElementById('list-modal').classList.remove('flex');
+                };
+                grid.appendChild(row);
+            });
+        }
+
+        function parseCustomWords(rawText) {
+            return rawText.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+                const parts = line.split(/\s*[-:|\t]\s*/);
+                if (parts.length < 2) return null;
+                const word = parts[0].trim();
+                const meaning = parts[1].trim();
+                const sentence = parts[2] ? parts[2].trim() : `We learn the word "${word}" in space class.`;
+                return {
+                    word,
+                    meaning,
+                    level: 'CUSTOM',
+                    sentence,
+                    sentenceKo: `뜻: ${meaning}`
+                };
+            }).filter(Boolean);
+        }
+
+        // 이벤트 바인딩
+        window.onload = function () {
+            document.getElementById('flashcard-wrapper').onclick = flipCard;
+
+            document.getElementById('speak-btn').onclick = (e) => {
+                e.stopPropagation();
+                const cur = appState.deck[appState.currentIndex];
+                if (cur) speakText(cur.word);
+            };
+
+            document.getElementById('speak-sentence-btn').onclick = (e) => {
+                e.stopPropagation();
+                const cur = appState.deck[appState.currentIndex];
+                if (cur) speakText(cur.sentence);
+            };
+
+            document.getElementById('prev-btn').onclick = goPrev;
+            document.getElementById('next-btn').onclick = goNext;
+            document.getElementById('toggle-mastered-btn').onclick = toggleMasteredCurrent;
+
+            document.querySelectorAll('.level-tab').forEach(tab => {
+                tab.onclick = () => {
+                    appState.level = tab.dataset.level;
+                    document.querySelectorAll('.level-tab').forEach(t => {
+                        t.className = 'level-tab px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black border transition bg-slate-800 border-slate-600 text-slate-300';
+                    });
+                    tab.className = 'level-tab px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-black border transition bg-cyan-500 border-cyan-300 text-slate-950';
+                    rebuildDeck();
+                };
+            });
+
+            document.getElementById('shuffle-btn').onclick = () => {
+                appState.deck.sort(() => Math.random() - 0.5);
+                appState.currentIndex = 0;
+                appState.isFlipped = false;
+                renderCard();
+            };
+
+            document.getElementById('filter-unmastered-btn').onclick = (e) => {
+                appState.onlyUnmastered = !appState.onlyUnmastered;
+                e.currentTarget.classList.toggle('bg-amber-500', appState.onlyUnmastered);
+                e.currentTarget.classList.toggle('text-slate-950', appState.onlyUnmastered);
+                rebuildDeck();
+            };
+
+            // 전체 목록 모달
+            document.getElementById('toggle-list-btn').onclick = () => {
+                const modal = document.getElementById('list-modal');
+                document.getElementById('search-vocab-input').value = '';
+                renderVocabListModal();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            };
+            document.getElementById('close-list-btn').onclick = () => {
+                document.getElementById('list-modal').classList.add('hidden');
+                document.getElementById('list-modal').classList.remove('flex');
+            };
+            document.getElementById('search-vocab-input').oninput = (e) => {
+                renderVocabListModal(e.target.value);
+            };
+            document.getElementById('reset-progress-btn').onclick = () => {
+                appState.masteredSet.clear();
+                saveMastered();
+                renderVocabListModal(document.getElementById('search-vocab-input').value);
+                renderCard();
+            };
+
+            // 커스텀 단어장 모달
+            document.getElementById('open-custom-btn').onclick = () => {
+                const modal = document.getElementById('custom-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            };
+            document.getElementById('close-custom-btn').onclick = () => {
+                document.getElementById('custom-modal').classList.add('hidden');
+                document.getElementById('custom-modal').classList.remove('flex');
+            };
+            document.getElementById('custom-textarea').oninput = (e) => {
+                const list = parseCustomWords(e.target.value);
+                document.getElementById('custom-parsed-info').textContent = `인식된 단어: ${list.length}개`;
+            };
+            document.getElementById('apply-custom-btn').onclick = () => {
+                const list = parseCustomWords(document.getElementById('custom-textarea').value);
+                if (list.length === 0) return;
+                appState.customWords = list;
+                const customTab = document.getElementById('custom-tab-btn');
+                customTab.classList.remove('hidden');
+                customTab.textContent = `커스텀 단어장 (${list.length})`;
+                customTab.click();
+                document.getElementById('custom-modal').classList.add('hidden');
+                document.getElementById('custom-modal').classList.remove('flex');
+            };
+
+            // 키보드 단축키
+            window.addEventListener('keydown', (e) => {
+                if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+                if (e.code === 'Escape') {
+                    document.getElementById('list-modal').classList.add('hidden');
+                    document.getElementById('custom-modal').classList.add('hidden');
+                } else if (e.code === 'Space' || e.code === 'Enter') {
+                    e.preventDefault();
+                    flipCard();
+                } else if (e.code === 'ArrowRight') {
+                    goNext();
+                } else if (e.code === 'ArrowLeft') {
+                    goPrev();
+                } else if (e.code === 'KeyS') {
+                    const cur = appState.deck[appState.currentIndex];
+                    if (cur) speakText(cur.word);
+                } else if (e.code === 'KeyM') {
+                    toggleMasteredCurrent();
+                }
+            });
+
+            rebuildDeck();
+        };
+    </script>
+</body>
+</html>
